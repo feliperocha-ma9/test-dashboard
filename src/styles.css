@@ -1,38 +1,42 @@
 /* Global Styles - Multi-Theme Support */
 :root {
   /* Light Theme (Default) */
-  --bg-color: #f8fafc;
+  --bg-color: #f1f5f9;
   --sidebar-bg: #ffffff;
   --card-bg: #ffffff;
   --border-color: #e2e8f0;
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
-  --accent-color: #3b82f6;
-  --accent-hover: #2563eb;
-  --success-color: #10b981;
-  --error-color: #ef4444;
-  --warning-color: #f59e0b;
-  --code-bg: #f1f5f9;
-  --header-bg: rgba(255, 255, 255, 0.8);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-color: #2563eb;
+  --accent-hover: #1d4ed8;
+  --success-color: #059669;
+  --error-color: #dc2626;
+  --warning-color: #d97706;
+  --code-bg: #f8fafc;
+  --header-bg: rgba(255, 255, 255, 0.85);
+  --modal-overlay: rgba(0, 0, 0, 0.4);
+  --main-gradient: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(255, 255, 255, 0) 100%);
 
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --mono-font: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
 }
 
 body.dark-theme {
-  --bg-color: #0d1117;
-  --sidebar-bg: #1c2128;
-  --card-bg: #21262d;
-  --border-color: #30363d;
-  --text-primary: #c9d1d9;
+  --bg-color: #0b0e14;
+  --sidebar-bg: #151921;
+  --card-bg: #1c212b;
+  --border-color: #2d333b;
+  --text-primary: #e6edf3;
   --text-secondary: #8b949e;
-  --accent-color: #58a6ff;
+  --accent-color: #4493f8;
   --accent-hover: #1f6feb;
   --success-color: #238636;
-  --error-color: #da3633;
+  --error-color: #f85149;
   --warning-color: #d29922;
   --code-bg: #0d1117;
-  --header-bg: rgba(13, 17, 23, 0.8);
+  --header-bg: rgba(21, 25, 33, 0.85);
+  --modal-overlay: rgba(0, 0, 0, 0.75);
+  --main-gradient: linear-gradient(135deg, rgba(68, 147, 248, 0.1) 0%, rgba(13, 17, 23, 0) 100%);
 }
 
 body {

@@ -4,6 +4,7 @@ import { TestNode } from '../../services/api';
 
 @Component({
   selector: 'app-test-list',
+  standalone: true,
   imports: [CommonModule],
   templateUrl: './test-list.html',
   styleUrl: './test-list.css'
@@ -14,6 +15,8 @@ export class TestList {
   @Output() runRequest = new EventEmitter<TestNode>();
   @Output() runGroupRequest = new EventEmitter<TestNode>();
   @Output() deleteRequest = new EventEmitter<TestNode>();
+  @Output() recordRequest = new EventEmitter<TestNode>();
+  @Output() editCodeRequest = new EventEmitter<TestNode>();
 
   expandedPath: Set<string> = new Set();
   expandedLogs: Set<string> = new Set(); // For showing logs of a file
@@ -62,9 +65,17 @@ export class TestList {
 
   onDelete(node: TestNode, event: Event) {
     event.stopPropagation();
-    if (confirm(`Are you sure you want to delete "${node.name}"?`)) {
-      this.deleteRequest.emit(node);
-    }
+    this.deleteRequest.emit(node);
+  }
+
+  onRecord(node: TestNode, event: Event) {
+    event.stopPropagation();
+    this.recordRequest.emit(node);
+  }
+
+  onEditCode(node: TestNode, event: Event) {
+    event.stopPropagation();
+    this.editCodeRequest.emit(node);
   }
 
   // Forward selection/run from child list
@@ -84,8 +95,16 @@ export class TestList {
     this.deleteRequest.emit(node);
   }
 
+  onChildRecord(node: TestNode) {
+    this.recordRequest.emit(node);
+  }
+
+  onChildEditCode(node: TestNode) {
+    this.editCodeRequest.emit(node);
+  }
+
   formatDate(dateStr?: string | null): string {
-    if (!dateStr) return 'Never';
+    if (!dateStr) return 'Nunca';
     const date = new Date(dateStr);
     const now = new Date();
     const diff = now.getTime() - date.getTime();

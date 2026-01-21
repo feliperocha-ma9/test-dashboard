@@ -12,12 +12,14 @@
       </span>
 
       <span class="name">{{ node.name }}</span>
-      <button class="run-btn group-run" *ngIf="node.type === 'directory'" (click)="onRunGroup(node, $event)" [disabled]="isAnyRunning(node)" title="Run All in Group">▶ Run All</button>
+      <button class="run-btn group-run" *ngIf="node.type === 'directory'" (click)="onRunGroup(node, $event)" [disabled]="isAnyRunning(node)" title="Executar Tudo no Grupo">▶ Executar Tudo</button>
       <!-- File specific controls -->
       <ng-container *ngIf="node.type === 'file'">
         <span class="meta-info">{{ formatDate(node.lastRun) }}</span>
-        <button class="run-btn delete-btn" (click)="onDelete(node, $event)" [disabled]="isAnyRunning(node)" title="Delete Test">🗑️</button>
-        <button class="run-btn" (click)="onRun(node, $event)" [disabled]="isAnyRunning(node)" title="Run Test">▶</button>
+        <button class="run-btn delete-btn" (click)="onDelete(node, $event)" [disabled]="isAnyRunning(node)" title="Excluir Teste">🗑️</button>
+        <button class="run-btn edit-btn" (click)="onEditCode(node, $event)" [disabled]="isAnyRunning(node)" title="Editar Código">✏️</button>
+        <button class="run-btn record-btn" (click)="onRecord(node, $event)" [disabled]="isAnyRunning(node)" title="Gravar Passos (Playwright)">🔴</button>
+        <button class="run-btn" (click)="onRun(node, $event)" [disabled]="isAnyRunning(node)" title="Executar Teste">▶</button>
       </ng-container>
     </div>
 
@@ -28,13 +30,15 @@
         (nodeSelected)="onChildSelect($event)"
         (runRequest)="onChildRun($event)"
         (runGroupRequest)="onChildRunGroup($event)"
-        (deleteRequest)="onChildDelete($event)">
+        (deleteRequest)="onChildDelete($event)"
+        (recordRequest)="onChildRecord($event)"
+        (editCodeRequest)="onChildEditCode($event)">
       </app-test-list>
     </div>
 
     <!-- Logs -->
     <div *ngIf="node.type === 'file' && isLogsExpanded(node)" class="logs">
-      <pre>{{ node.logs || 'No logs available' }}</pre>
+      <pre>{{ node.logs || 'Sem logs disponíveis' }}</pre>
     </div>
   </li>
 </ul>

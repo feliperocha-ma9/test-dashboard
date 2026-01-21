@@ -1,0 +1,19 @@
+<div class="modal-overlay" (click)="onCancel()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Gravação Finalizada</h2>
+      <button class="close-btn" (click)="onCancel()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="info-icon">💾</div>
+      <p>A gravação para o teste <strong>"{{ node.name }}"</strong> foi concluída.</p>
+      <p class="sub-text">Deseja aplicar as novas etapas gravadas ao arquivo original ou descartar as alterações?</p>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" (click)="onDiscard()">Descartar</button>
+      <button class="primary" (click)="onSave()">Salvar Alterações</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+<div class="modal-overlay" (click)="onCancel()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Excluir Teste</h2>
+      <button class="close-btn" (click)="onCancel()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="warning-icon">⚠️</div>
+      <p>Tem certeza que deseja excluir <strong>"{{ node.name }}"</strong>?</p>
+      <p class="sub-text">Esta ação não pode ser desfeita e removerá o arquivo do disco.</p>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" (click)="onCancel()">Cancelar</button>
+      <button class="danger-btn" (click)="onConfirm()">Excluir Teste</button>
+    </div>
+  </div>
+</div>

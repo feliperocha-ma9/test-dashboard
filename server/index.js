@@ -210,6 +210,139 @@ app.delete('/api/delete', (req, res) => {
     }
 });
 
+// --- Recording Flow with Confirmation ---
+const activeRecordings = new Map();
+
+// POST /api/edit (Renamed to Record Start)
+app.post('/api/edit', (req, res) => {
+    const { testPath } = req.body;
+    if (!testPath) return res.status(400).json({ error: 'No test path provided' });
+
+    const safePath = path.normalize(testPath).replace(/^(\.\.(\/|\\|$))+/, '');
+    const originalPath = path.join('tests', safePath);
+
+    if (!fs.existsSync(originalPath)) {
+        return res.status(404).json({ error: 'Test file not found' });
+    }
+
+    try {
+        const recordingId = Date.now().toString();
+        const tempPath = path.join('tests', `.temp_${recordingId}_${path.basename(originalPath)}`);
+
+        // Copy original content to temp so user can edit existing test steps
+        fs.copyFileSync(originalPath, tempPath);
+
+        console.log(`Starting recording ${recordingId} on temp file: ${tempPath}`);
+        
+        const { spawn } = require('child_process');
+        const codegen = spawn('npx', ['playwright', 'codegen', '--target=playwright-test', '-o', tempPath], {
+            cwd: path.join(__dirname, '..'),
+            detached: true,
+            stdio: 'ignore'
+        });
+
+        activeRecordings.set(recordingId, {
+            originalPath,
+            tempPath,
+            testPath,
+            status: 'recording',
+            process: codegen
+        });
+
+        codegen.on('exit', () => {
+            console.log(`Recording process ${recordingId} exited.`);
+            const rec = activeRecordings.get(recordingId);
+            if (rec) rec.status = 'finished';
+        });
+
+        codegen.unref();
+        res.json({ recordingId, message: 'Recording started' });
+    } catch (err) {
+        console.error('Record start error:', err);
+        res.status(500).json({ error: 'Failed to start recording' });
+    }
+});
+
+// GET /api/record/status/:id
+app.get('/api/record/status/:id', (req, res) => {
+    const { id } = req.params;
+    const rec = activeRecordings.get(id);
+    if (!rec) return res.status(404).json({ error: 'Recording session not found' });
+
+    res.json({ status: rec.status });
+});
+
+// POST /api/record/confirm
+app.post('/api/record/confirm', (req, res) => {
+    const { recordingId, action } = req.body; // action: 'save' | 'discard'
+    const rec = activeRecordings.get(recordingId);
+    
+    if (!rec) return res.status(404).json({ error: 'Recording session not found' });
+
+    try {
+        if (action === 'save') {
+            fs.copyFileSync(rec.tempPath, rec.originalPath);
+            console.log(`Confirmed: Saved recording ${recordingId} to ${rec.originalPath}`);
+        } else {
+            console.log(`Discarded recording ${recordingId}`);
+        }
+
+        // Cleanup
+        if (fs.existsSync(rec.tempPath)) {
+            fs.unlinkSync(rec.tempPath);
+        }
+        activeRecordings.delete(recordingId);
+
+        res.json({ message: action === 'save' ? 'Changes saved' : 'Changes discarded' });
+    } catch (err) {
+        console.error('Confirm error:', err);
+        res.status(500).json({ error: 'Failed to finalize recording' });
+    }
+});
+
+// GET /api/test/content
+app.get('/api/test/content', (req, res) => {
+    const { testPath } = req.query;
+    if (!testPath) return res.status(400).json({ error: 'No test path provided' });
+
+    const safePath = path.normalize(testPath).replace(/^(\.\.(\/|\\|$))+/, '');
+    const filePath = path.join('tests', safePath);
+
+    if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: 'Test file not found' });
+    }
+
+    try {
+        const content = fs.readFileSync(filePath, 'utf8');
+        res.json({ content });
+    } catch (err) {
+        console.error('Read error:', err);
+        res.status(500).json({ error: 'Failed to read file' });
+    }
+});
+
+// POST /api/test/save
+app.post('/api/test/save', (req, res) => {
+    const { testPath, content } = req.body;
+    if (!testPath) return res.status(400).json({ error: 'No test path provided' });
+    if (content === undefined) return res.status(400).json({ error: 'No content provided' });
+
+    const safePath = path.normalize(testPath).replace(/^(\.\.(\/|\\|$))+/, '');
+    const filePath = path.join('tests', safePath);
+
+    if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: 'Test file not found' });
+    }
+
+    try {
+        fs.writeFileSync(filePath, content, 'utf8');
+        res.json({ message: 'Saved', path: testPath });
+    } catch (err) {
+        console.error('Save error:', err);
+        res.status(500).json({ error: 'Failed to save file' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });

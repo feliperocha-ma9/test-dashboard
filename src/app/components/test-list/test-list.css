@@ -145,6 +145,26 @@ body.dark-theme .file .node-content:hover {
     border-color: var(--error-color) !important;
 }
 
+.edit-btn {
+    color: var(--accent-color) !important;
+    margin-right: 0.5rem;
+}
+
+.edit-btn:hover {
+    background: rgba(88, 166, 255, 0.1) !important;
+    border-color: var(--accent-color) !important;
+}
+
+.record-btn {
+    color: #ef4444 !important;
+    margin-right: 0.5rem;
+}
+
+.record-btn:hover {
+    background: rgba(239, 68, 68, 0.1) !important;
+    border-color: #ef4444 !important;
+}
+
 .run-btn:disabled {
     opacity: 0.3 !important;
     cursor: not-allowed;

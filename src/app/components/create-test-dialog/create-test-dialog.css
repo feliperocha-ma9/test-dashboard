@@ -4,7 +4,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: var(--modal-overlay);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -13,16 +13,12 @@
 }
 
 .modal-content {
-    background: var(--sidebar-bg);
+    background: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 2rem;
     width: 450px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-}
-
-body.dark-theme .modal-content {
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
 }
 
 .modal-content h2 {
@@ -40,6 +36,10 @@ body.dark-theme .modal-content {
     margin-bottom: 0.5rem;
     font-size: 0.9rem;
     color: var(--text-secondary);
+}
+
+.required {
+    color: var(--error-color);
 }
 
 .form-group input {
@@ -102,6 +102,76 @@ body.dark-theme .modal-content {
     padding: 0.5rem;
     background: rgba(218, 54, 51, 0.1);
     border-radius: 4px;
+}
+
+.checkbox-group {
+    margin: 1.5rem 0;
+}
+
+.toggle-switch {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.75rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    padding: 8px 12px;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    width: fit-content;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.toggle-switch:hover {
+    background: var(--sidebar-bg);
+    border-color: var(--accent-color);
+}
+
+.toggle-switch input {
+    display: none;
+}
+
+.switch-track {
+    display: block;
+    width: 44px;
+    height: 22px;
+    background-color: #e2e8f0;
+    border-radius: 20px;
+    position: relative;
+    transition: background-color 0.3s ease;
+    flex-shrink: 0;
+}
+
+body.dark-theme .switch-track {
+    background-color: #4a5568;
+}
+
+.toggle-switch input:checked+.switch-track {
+    background-color: var(--accent-color);
+}
+
+.switch-track::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background-color: white;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch input:checked+.switch-track::after {
+    transform: translateX(22px);
+}
+
+.label-text {
+    font-weight: 500;
 }
 
 .actions {

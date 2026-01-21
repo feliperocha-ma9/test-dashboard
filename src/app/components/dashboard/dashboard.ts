@@ -1,17 +1,22 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Sidebar } from '../sidebar/sidebar';
 import { TestList } from '../test-list/test-list';
+import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
+import { CodeEditorDialog } from '../code-editor-dialog/code-editor-dialog';
+import { DeleteConfirmDialog } from '../delete-confirm-dialog/delete-confirm-dialog';
+import { SaveRecordDialog } from '../save-record-dialog/save-record-dialog';
 import { ApiService, TestNode } from '../../services/api';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule, FormsModule, Sidebar, TestList],
+  standalone: true,
+  imports: [CommonModule, FormsModule, Sidebar, TestList, CreateTestDialog, CodeEditorDialog, DeleteConfirmDialog, SaveRecordDialog],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
-export class Dashboard implements OnInit {
+export class Dashboard implements OnInit, OnDestroy {
   tests: TestNode[] = [];
   filteredTests: TestNode[] = [];
   groups: string[] = [];
@@ -19,11 +24,24 @@ export class Dashboard implements OnInit {
   selectedGroup: string = '';
   isRunningAny: boolean = false;
   isHeadless: boolean = true;
+  showCreateDialog = false;
+  showCodeEditor = false;
+  showDeleteDialog = false;
+  showSaveRecordDialog = false;
+  selectedNodeForEdit: TestNode | null = null;
+  nodeToDelete: TestNode | null = null;
+  recordingNode: TestNode | null = null;
+  currentRecordingId: string | null = null;
+  pollingInterval: any;
 
   constructor(private api: ApiService) {}
 
   ngOnInit() {
     this.refreshTests();
+  }
+
+  ngOnDestroy() {
+    if (this.pollingInterval) clearInterval(this.pollingInterval);
   }
 
   refreshTests() {
@@ -147,14 +165,93 @@ export class Dashboard implements OnInit {
   }
 
   onDeleteTest(node: TestNode) {
-    this.api.deleteTest(node.path).subscribe({
+    this.nodeToDelete = node;
+    this.showDeleteDialog = true;
+  }
+
+  onConfirmDelete() {
+    if (!this.nodeToDelete) return;
+    
+    this.api.deleteTest(this.nodeToDelete.path).subscribe({
       next: () => {
+        this.showDeleteDialog = false;
+        this.nodeToDelete = null;
         this.refreshTests();
       },
       error: (err) => {
         console.error('Delete failed:', err);
-        alert('Failed to delete test: ' + (err.error?.error || err.message));
+        alert('Falha ao excluir teste: ' + (err.error?.error || err.message));
+        this.showDeleteDialog = false;
+        this.nodeToDelete = null;
       }
     });
+  }
+
+  onRecordTest(node: TestNode) {
+    this.api.editTest(node.path).subscribe({
+      next: (res) => {
+        console.log('Record mode started, ID:', res.recordingId);
+        this.currentRecordingId = res.recordingId;
+        this.recordingNode = node;
+        this.startRecordingPoll(res.recordingId);
+      },
+      error: (err) => {
+        console.error('Record failed:', err);
+        alert('Falha ao iniciar o modo de gravação: ' + (err.error?.error || err.message));
+      }
+    });
+  }
+
+  startRecordingPoll(id: string) {
+    if (this.pollingInterval) clearInterval(this.pollingInterval);
+    
+    this.pollingInterval = setInterval(() => {
+      this.api.getRecordStatus(id).subscribe({
+        next: (res) => {
+          if (res.status === 'finished') {
+            clearInterval(this.pollingInterval);
+            this.showSaveRecordDialog = true;
+          }
+        },
+        error: (err) => {
+          console.error('Poll failed:', err);
+          clearInterval(this.pollingInterval);
+        }
+      });
+    }, 2000);
+  }
+
+  onConfirmRecord(action: 'save' | 'discard') {
+    if (!this.currentRecordingId) return;
+
+    this.api.confirmRecord(this.currentRecordingId, action).subscribe({
+      next: () => {
+        this.showSaveRecordDialog = false;
+        this.currentRecordingId = null;
+        this.recordingNode = null;
+        this.refreshTests();
+      },
+      error: (err) => {
+        console.error('Confirm record failed:', err);
+        alert('Falha ao finalizar gravação: ' + (err.error?.error || err.message));
+        this.showSaveRecordDialog = false;
+      }
+    });
+  }
+
+  onEditCodeTest(node: TestNode) {
+    this.selectedNodeForEdit = node;
+    this.showCodeEditor = true;
+  }
+
+  onCodeSaved() {
+    this.showCodeEditor = false;
+    this.selectedNodeForEdit = null;
+    this.refreshTests();
+  }
+
+  onCloseCodeEditor() {
+    this.showCodeEditor = false;
+    this.selectedNodeForEdit = null;
   }
 }

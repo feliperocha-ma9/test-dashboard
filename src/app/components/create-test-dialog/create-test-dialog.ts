@@ -5,6 +5,7 @@ import { ApiService, TestNode } from '../../services/api';
 
 @Component({
   selector: 'app-create-test-dialog',
+  standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './create-test-dialog.html',
   styleUrl: './create-test-dialog.css'
@@ -19,7 +20,7 @@ export class CreateTestDialog implements OnInit {
   error = '';
   existingGroups: string[] = [];
   showNewGroup = false;
-  recordActions = false;
+  recordActions = true;
 
   constructor(private api: ApiService) {}
 
@@ -67,7 +68,7 @@ export class CreateTestDialog implements OnInit {
       },
       error: (err) => {
         this.isCreating = false;
-        this.error = err.error?.error || 'Failed to create test';
+        this.error = err.error?.error || 'Falha ao criar teste';
       }
     });
   }

@@ -5,19 +5,20 @@
   
   <main class="main-content">
     <header class="content-header">
-      <h1>Dashboard</h1>
+      <h1>Painel de Controle</h1>
       <div class="filter-controls">
-        <label class="headless-toggle">
+        <label class="toggle-switch">
           <input type="checkbox" [(ngModel)]="isHeadless">
-          <span>Headless</span>
+          <span class="switch-track"></span>
+          <span class="label-text">Sem Interface (Headless)</span>
         </label>
-        <button class="primary-btn" (click)="onRunAll()" [disabled]="isRunningAny">▶ Run All Tests</button>
+        <button class="primary-btn" (click)="onRunAll()" [disabled]="isRunningAny">▶ Executar Todos os Testes</button>
         <select class="group-select" (change)="onGroupFilterChange($event)">
-          <option value="">All Groups</option>
+          <option value="">Todos os Grupos</option>
           <option *ngFor="let group of groups" [value]="group">{{ group }}</option>
         </select>
         <div class="search-box">
-          <input type="text" placeholder="Filter tests..." (input)="onFilter($event)">
+          <input type="text" placeholder="Filtrar testes..." (input)="onFilter($event)">
         </div>
       </div>
     </header>
@@ -28,8 +29,37 @@
         (nodeSelected)="onTestSelected($event)"
         (runRequest)="onRunTest($event)"
         (runGroupRequest)="onRunGroup($event)"
-        (deleteRequest)="onDeleteTest($event)">
+        (deleteRequest)="onDeleteTest($event)"
+        (recordRequest)="onRecordTest($event)"
+        (editCodeRequest)="onEditCodeTest($event)">
       </app-test-list>
     </div>
   </main>
+
+  <app-create-test-dialog 
+    *ngIf="showCreateDialog" 
+    (close)="showCreateDialog = false"
+    (created)="refreshTests(); showCreateDialog = false">
+  </app-create-test-dialog>
+
+  <app-code-editor-dialog
+    *ngIf="showCodeEditor && selectedNodeForEdit"
+    [node]="selectedNodeForEdit"
+    (close)="onCloseCodeEditor()"
+    (saved)="onCodeSaved()">
+  </app-code-editor-dialog>
+
+  <app-delete-confirm-dialog
+    *ngIf="showDeleteDialog && nodeToDelete"
+    [node]="nodeToDelete"
+    (close)="showDeleteDialog = false; nodeToDelete = null"
+    (confirmed)="onConfirmDelete()">
+  </app-delete-confirm-dialog>
+
+  <app-save-record-dialog
+    *ngIf="showSaveRecordDialog && recordingNode"
+    [node]="recordingNode"
+    (close)="showSaveRecordDialog = false; recordingNode = null"
+    (confirmed)="onConfirmRecord($event)">
+  </app-save-record-dialog>
 </div>

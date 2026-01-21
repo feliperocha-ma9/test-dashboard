@@ -42,4 +42,24 @@ export class ApiService {
   deleteTest(testPath: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/delete`, { body: { testPath } });
   }
+
+  editTest(testPath: string): Observable<{ recordingId: string }> {
+    return this.http.post<{ recordingId: string }>(`${this.apiUrl}/edit`, { testPath });
+  }
+
+  getRecordStatus(recordingId: string): Observable<{ status: string }> {
+    return this.http.get<{ status: string }>(`${this.apiUrl}/record/status/${recordingId}`);
+  }
+
+  confirmRecord(recordingId: string, action: 'save' | 'discard'): Observable<any> {
+    return this.http.post(`${this.apiUrl}/record/confirm`, { recordingId, action });
+  }
+
+  getFileContent(testPath: string): Observable<{ content: string }> {
+    return this.http.get<{ content: string }>(`${this.apiUrl}/test/content`, { params: { testPath } });
+  }
+
+  saveFileContent(testPath: string, content: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/test/save`, { testPath, content });
+  }
 }

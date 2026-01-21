@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
 
@@ -8,11 +8,20 @@ import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css'
 })
-export class Sidebar {
+export class Sidebar implements OnInit {
   @Output() testCreated = new EventEmitter<void>();
   
   showCreateDialog = false;
   isDark = false;
+
+  ngOnInit() {
+    // Check system preference
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    this.isDark = prefersDark;
+    if (this.isDark) {
+      document.body.classList.add('dark-theme');
+    }
+  }
 
   openCreateDialog() {
     this.showCreateDialog = true;

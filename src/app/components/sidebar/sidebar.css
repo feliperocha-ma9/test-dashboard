@@ -26,12 +26,9 @@
 }
 
 .menu-item:hover {
-    background: rgba(48, 54, 61, 0.05);
+    background: var(--border-color);
     color: var(--text-primary);
-}
-
-body.dark-theme .menu-item:hover {
-    background: rgba(48, 54, 61, 0.4);
+    opacity: 0.8;
 }
 
 .menu-item.primary {
