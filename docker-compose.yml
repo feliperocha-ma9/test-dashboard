@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  test-dashboard:
+    build: .
+    container_name: test-runner-app
+    ports:
+      - "3001:3001" # Backend
+      - "4200:4200" # Frontend
+    volumes:
+      # Mapeia a pasta de testes para persistência
+      - ./tests:/app/tests
+      # Mapeia o histórico para persistência
+      - ./server/run_history.json:/app/server/run_history.json
+      # Mapeia as variáveis para persistência
+      - ./server/variables.json:/app/server/variables.json
+      # Evita que o Docker substitua o node_modules interno pelo seu local
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - DISPLAY=${DISPLAY}
+    # Importante para o Playwright rodar sem restrições dentro do container
+    ipc: host
+    privileged: true
