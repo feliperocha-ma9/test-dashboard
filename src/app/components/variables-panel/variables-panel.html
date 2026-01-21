@@ -1,0 +1,46 @@
+<div class="panel-overlay" (click)="onCancel()">
+  <div class="panel-content" (click)="$event.stopPropagation()">
+    <div class="panel-header">
+      <div class="title-group">
+        <h2>Variáveis de Ambiente</h2>
+        <p class="subtitle">Estas variáveis estarão disponíveis em process.env durante os testes.</p>
+      </div>
+      <button class="close-btn" (click)="onCancel()">✕</button>
+    </div>
+
+    <div class="panel-body">
+      @if (isLoading()) {
+        <div class="loading">Carregando variáveis...</div>
+      } @else {
+        <div class="variable-list">
+          @for (row of rows(); track $index) {
+            <div class="variable-row">
+              <input 
+                type="text" 
+                [(ngModel)]="row.key" 
+                placeholder="NOME_DA_VARIAVEL" 
+                class="key-input"
+                [disabled]="isSaving()">
+              <span class="separator">=</span>
+              <input 
+                type="text" 
+                [(ngModel)]="row.value" 
+                placeholder="valor" 
+                class="value-input"
+                [disabled]="isSaving()">
+              <button class="delete-row" (click)="removeRow($index)" [disabled]="isSaving()">🗑️</button>
+            </div>
+          }
+        </div>
+        <button class="add-row" (click)="addRow()" [disabled]="isSaving()">+ Adicionar Variável</button>
+      }
+    </div>
+
+    <div class="panel-footer">
+      <button class="secondary" (click)="onCancel()" [disabled]="isSaving()">Cancelar</button>
+      <button class="primary" (click)="onSave()" [disabled]="isSaving() || isLoading()">
+        {{ isSaving() ? 'Salvando...' : 'Salvar Alterações' }}
+      </button>
+    </div>
+  </div>
+</div>

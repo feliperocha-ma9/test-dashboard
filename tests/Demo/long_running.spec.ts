@@ -12,5 +12,5 @@ test('Headed Test Demo (5 seconds)', async ({ page }) => {
   // Basic assertion
   await expect(page).toHaveTitle(/Playwright/);
   
-  console.log('Test completed!');
+  console.log('Test completed!!!');
 });

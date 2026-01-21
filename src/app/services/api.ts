@@ -62,4 +62,12 @@ export class ApiService {
   saveFileContent(testPath: string, content: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/test/save`, { testPath, content });
   }
+
+  getVariables(): Observable<Record<string, string>> {
+    return this.http.get<Record<string, string>>(`${this.apiUrl}/variables`);
+  }
+
+  saveVariables(variables: Record<string, string>): Observable<any> {
+    return this.http.post(`${this.apiUrl}/variables`, variables);
+  }
 }

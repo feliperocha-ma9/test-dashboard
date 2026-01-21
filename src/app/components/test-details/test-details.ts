@@ -1,52 +1,60 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { Component, input, signal, effect } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ApiService, TestNode, RunResult } from '../../services/api';
 
 @Component({
   selector: 'app-test-details',
+  standalone: true,
   imports: [CommonModule, DatePipe],
   templateUrl: './test-details.html',
   styleUrl: './test-details.css'
 })
-export class TestDetails implements OnChanges {
-  @Input() test: TestNode | null = null;
+export class TestDetails {
+  test = input<TestNode | null>(null);
   
-  result: RunResult | null = null;
-  isRunning = false;
-  lastRunTime: Date | null = null;
-  logsExpanded = false;
+  result = signal<RunResult | null>(null);
+  isRunning = signal(false);
+  lastRunTime = signal<Date | null>(null);
+  logsExpanded = signal(false);
 
-  constructor(private api: ApiService) {}
+  private lastPath = '';
 
-  ngOnChanges() {
-    // Reset view when test changes
-    if (this.test) {
-      this.result = null; // Clear previous result? Or keep cache if we had store. Keeping simple: clear.
-      this.logsExpanded = false;
-    }
+  constructor(private api: ApiService) {
+    effect(() => {
+      // Reset view ONLY when a DIFFERENT test is selected
+      const t = this.test();
+      if (t && t.path !== this.lastPath) {
+        this.lastPath = t.path;
+        this.result.set(null);
+        this.logsExpanded.set(false);
+      } else if (!t) {
+        this.lastPath = '';
+      }
+    });
   }
 
   runTest() {
-    if (!this.test) return;
+    const t = this.test();
+    if (!t) return;
     
-    this.isRunning = true;
-    this.result = null;
+    this.isRunning.set(true);
+    this.result.set(null);
     
-    this.api.runTest(this.test.path).subscribe({
+    this.api.runTest(t.path).subscribe({
       next: (res) => {
-        this.result = res;
-        this.lastRunTime = new Date();
-        this.isRunning = false;
-        this.logsExpanded = !res.passed; // Auto expand logs if failed
+        this.result.set(res);
+        this.lastRunTime.set(new Date());
+        this.isRunning.set(false);
+        this.logsExpanded.set(!res.passed); // Auto expand logs if failed
       },
       error: (err) => {
         console.error(err);
-        this.isRunning = false;
+        this.isRunning.set(false);
       }
     });
   }
 
   toggleLogs() {
-    this.logsExpanded = !this.logsExpanded;
+    this.logsExpanded.update(v => !v);
   }
 }

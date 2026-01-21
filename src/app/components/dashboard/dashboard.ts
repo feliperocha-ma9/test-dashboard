@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, computed, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Sidebar } from '../sidebar/sidebar';
@@ -7,32 +7,80 @@ import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
 import { CodeEditorDialog } from '../code-editor-dialog/code-editor-dialog';
 import { DeleteConfirmDialog } from '../delete-confirm-dialog/delete-confirm-dialog';
 import { SaveRecordDialog } from '../save-record-dialog/save-record-dialog';
+import { VariablesPanel } from '../variables-panel/variables-panel';
 import { ApiService, TestNode } from '../../services/api';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, Sidebar, TestList, CreateTestDialog, CodeEditorDialog, DeleteConfirmDialog, SaveRecordDialog],
+  imports: [CommonModule, FormsModule, Sidebar, TestList, CreateTestDialog, CodeEditorDialog, DeleteConfirmDialog, SaveRecordDialog, VariablesPanel],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
 export class Dashboard implements OnInit, OnDestroy {
-  tests: TestNode[] = [];
-  filteredTests: TestNode[] = [];
-  groups: string[] = [];
-  searchTerm: string = '';
-  selectedGroup: string = '';
-  isRunningAny: boolean = false;
-  isHeadless: boolean = true;
-  showCreateDialog = false;
-  showCodeEditor = false;
-  showDeleteDialog = false;
-  showSaveRecordDialog = false;
-  selectedNodeForEdit: TestNode | null = null;
-  nodeToDelete: TestNode | null = null;
-  recordingNode: TestNode | null = null;
-  currentRecordingId: string | null = null;
+  tests = signal<TestNode[]>([]);
+  searchTerm = signal('');
+  selectedGroups = signal<string[]>([]);
+  showGroupDropdown = signal(false);
+  isHeadless = signal(true);
+  showCreateDialog = signal(false);
+  showCodeEditor = signal(false);
+  showDeleteDialog = signal(false);
+  showSaveRecordDialog = signal(false);
+  showVariablesPanel = signal(false);
+  selectedNodeForEdit = signal<TestNode | null>(null);
+  nodeToDelete = signal<TestNode | null>(null);
+  recordingNode = signal<TestNode | null>(null);
+  currentRecordingId = signal<string | null>(null);
+  runningCount = signal(0);
   pollingInterval: any;
+
+  isRunningAny = computed(() => this.runningCount() > 0);
+
+  groups = computed(() => {
+    const groupSet = new Set<string>();
+    const walk = (items: TestNode[]) => {
+      items.forEach(node => {
+        if (node.type === 'directory') {
+          groupSet.add(node.name);
+          if (node.children) walk(node.children);
+        }
+      });
+    };
+    walk(this.tests());
+    return Array.from(groupSet).sort();
+  });
+
+  filteredTests = computed(() => {
+    let result = this.tests();
+    const groupsVal = this.selectedGroups();
+    const searchVal = this.searchTerm().toLowerCase();
+    
+    // Group filter
+    if (groupsVal.length > 0) {
+      result = result.filter(n => groupsVal.includes(n.name));
+    }
+
+    // Keyword search
+    if (searchVal) {
+      const filterNodes = (nodes: TestNode[]): TestNode[] => {
+        return nodes.map(node => {
+          if (node.type === 'file') {
+            return node.name.toLowerCase().includes(searchVal) ? node : null;
+          } else {
+            const children = filterNodes(node.children || []);
+            if (children.length > 0 || node.name.toLowerCase().includes(searchVal)) {
+              return { ...node, children };
+            }
+            return null;
+          }
+        }).filter(n => n !== null) as TestNode[];
+      };
+      result = filterNodes(result);
+    }
+
+    return result;
+  });
 
   constructor(private api: ApiService) {}
 
@@ -47,9 +95,7 @@ export class Dashboard implements OnInit, OnDestroy {
   refreshTests() {
     this.api.getTests().subscribe({
       next: (tests) => {
-        this.tests = tests;
-        this.extractGroups(tests);
-        this.applyFilters();
+        this.tests.set(tests);
       },
       error: (err) => {
         console.error('Failed to load tests:', err);
@@ -57,33 +103,16 @@ export class Dashboard implements OnInit, OnDestroy {
     });
   }
 
-  extractGroups(nodes: TestNode[]) {
-    const groupSet = new Set<string>();
-    const walk = (items: TestNode[]) => {
-      items.forEach(node => {
-        if (node.type === 'directory') {
-          groupSet.add(node.name);
-          if (node.children) walk(node.children);
-        }
-      });
-    };
-    walk(nodes);
-    this.groups = Array.from(groupSet).sort();
-  }
-
   onTestSelected(test: TestNode) {
     console.log('Test selected:', test);
   }
 
-  runningCount = 0;
-
   onRunTest(test: TestNode) {
     console.log('Running test:', test.path);
     test.isRunning = true;
-    this.runningCount++;
-    this.isRunningAny = true;
+    this.runningCount.update(c => c + 1);
     
-    this.api.runTest(test.path, this.isHeadless).subscribe({
+    this.api.runTest(test.path, this.isHeadless()).subscribe({
       next: (result) => {
         console.log('Run result:', result);
         test.isRunning = false;
@@ -91,9 +120,7 @@ export class Dashboard implements OnInit, OnDestroy {
         test.logs = result.output;
         test.lastRun = new Date().toISOString();
         
-        this.runningCount--;
-        this.isRunningAny = this.runningCount > 0;
-        // No longer calling refreshTests() to avoid UI reset
+        this.runningCount.update(c => c - 1);
       },
       error: (err) => {
         console.error('Run failed:', err);
@@ -101,50 +128,38 @@ export class Dashboard implements OnInit, OnDestroy {
         test.status = 'failed';
         test.logs = 'Fatal error: ' + err.message;
         
-        this.runningCount--;
-        this.isRunningAny = this.runningCount > 0;
+        this.runningCount.update(c => c - 1);
       }
     });
   }
 
   onFilter(event: Event) {
-    this.searchTerm = (event.target as HTMLInputElement).value.toLowerCase();
-    this.applyFilters();
+    this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
   onGroupFilterChange(event: any) {
-    this.selectedGroup = event.target.value;
-    this.applyFilters();
+    // Legacy method, removing in favor of toggleGroup
   }
 
-  applyFilters() {
-    let result = this.tests;
-    
-    // Group filter
-    if (this.selectedGroup) {
-      // Find the folder node or filter by path prefix
-      result = this.tests.filter(n => n.name === this.selectedGroup);
-    }
+  toggleGroup(group: string, event: Event) {
+    event.stopPropagation();
+    this.selectedGroups.update(groups => {
+      if (groups.includes(group)) {
+        return groups.filter(g => g !== group);
+      } else {
+        return [...groups, group];
+      }
+    });
+  }
 
-    // Keyword search
-    if (this.searchTerm) {
-      const filterNodes = (nodes: TestNode[]): TestNode[] => {
-        return nodes.map(node => {
-          if (node.type === 'file') {
-            return node.name.toLowerCase().includes(this.searchTerm) ? node : null;
-          } else {
-            const children = filterNodes(node.children || []);
-            if (children.length > 0 || node.name.toLowerCase().includes(this.searchTerm)) {
-              return { ...node, children };
-            }
-            return null;
-          }
-        }).filter(n => n !== null) as TestNode[];
-      };
-      result = filterNodes(result);
-    }
+  toggleGroupDropdown(event: Event) {
+    event.stopPropagation();
+    this.showGroupDropdown.update(v => !v);
+  }
 
-    this.filteredTests = result;
+  clearGroups(event: Event) {
+    event.stopPropagation();
+    this.selectedGroups.set([]);
   }
 
   onRunGroup(groupNode: TestNode) {
@@ -159,30 +174,31 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   onRunAll() {
-    this.tests.forEach(node => {
+    this.tests().forEach(node => {
       this.onRunGroup(node);
     });
   }
 
   onDeleteTest(node: TestNode) {
-    this.nodeToDelete = node;
-    this.showDeleteDialog = true;
+    this.nodeToDelete.set(node);
+    this.showDeleteDialog.set(true);
   }
 
   onConfirmDelete() {
-    if (!this.nodeToDelete) return;
+    const node = this.nodeToDelete();
+    if (!node) return;
     
-    this.api.deleteTest(this.nodeToDelete.path).subscribe({
+    this.api.deleteTest(node.path).subscribe({
       next: () => {
-        this.showDeleteDialog = false;
-        this.nodeToDelete = null;
+        this.showDeleteDialog.set(false);
+        this.nodeToDelete.set(null);
         this.refreshTests();
       },
       error: (err) => {
         console.error('Delete failed:', err);
         alert('Falha ao excluir teste: ' + (err.error?.error || err.message));
-        this.showDeleteDialog = false;
-        this.nodeToDelete = null;
+        this.showDeleteDialog.set(false);
+        this.nodeToDelete.set(null);
       }
     });
   }
@@ -191,8 +207,8 @@ export class Dashboard implements OnInit, OnDestroy {
     this.api.editTest(node.path).subscribe({
       next: (res) => {
         console.log('Record mode started, ID:', res.recordingId);
-        this.currentRecordingId = res.recordingId;
-        this.recordingNode = node;
+        this.currentRecordingId.set(res.recordingId);
+        this.recordingNode.set(node);
         this.startRecordingPoll(res.recordingId);
       },
       error: (err) => {
@@ -210,7 +226,7 @@ export class Dashboard implements OnInit, OnDestroy {
         next: (res) => {
           if (res.status === 'finished') {
             clearInterval(this.pollingInterval);
-            this.showSaveRecordDialog = true;
+            this.showSaveRecordDialog.set(true);
           }
         },
         error: (err) => {
@@ -222,36 +238,42 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   onConfirmRecord(action: 'save' | 'discard') {
-    if (!this.currentRecordingId) return;
+    const id = this.currentRecordingId();
+    if (!id) return;
 
-    this.api.confirmRecord(this.currentRecordingId, action).subscribe({
+    this.api.confirmRecord(id, action).subscribe({
       next: () => {
-        this.showSaveRecordDialog = false;
-        this.currentRecordingId = null;
-        this.recordingNode = null;
+        this.showSaveRecordDialog.set(false);
+        this.currentRecordingId.set(null);
+        this.recordingNode.set(null);
         this.refreshTests();
       },
       error: (err) => {
         console.error('Confirm record failed:', err);
         alert('Falha ao finalizar gravação: ' + (err.error?.error || err.message));
-        this.showSaveRecordDialog = false;
+        this.showSaveRecordDialog.set(false);
       }
     });
   }
 
   onEditCodeTest(node: TestNode) {
-    this.selectedNodeForEdit = node;
-    this.showCodeEditor = true;
+    this.selectedNodeForEdit.set(node);
+    this.showCodeEditor.set(true);
   }
 
   onCodeSaved() {
-    this.showCodeEditor = false;
-    this.selectedNodeForEdit = null;
+    this.showCodeEditor.set(false);
+    this.selectedNodeForEdit.set(null);
     this.refreshTests();
   }
 
   onCloseCodeEditor() {
-    this.showCodeEditor = false;
-    this.selectedNodeForEdit = null;
+    this.showCodeEditor.set(false);
+    this.selectedNodeForEdit.set(null);
+  }
+
+  @HostListener('document:click')
+  onDocumentClick() {
+    this.showGroupDropdown.set(false);
   }
 }

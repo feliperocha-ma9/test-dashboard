@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, OnInit } from '@angular/core';
+import { Component, OnInit, signal, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
 
@@ -6,42 +6,52 @@ import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
   selector: 'app-sidebar',
   imports: [CommonModule, CreateTestDialog],
   templateUrl: './sidebar.html',
-  styleUrl: './sidebar.css'
+  styleUrl: './sidebar.css',
+  standalone: true
 })
 export class Sidebar implements OnInit {
-  @Output() testCreated = new EventEmitter<void>();
+  testCreated = output<void>();
+  openVariables = output<void>();
   
-  showCreateDialog = false;
-  isDark = false;
+  showCreateDialog = signal(false);
+  isDark = signal(false);
 
   ngOnInit() {
-    // Check system preference
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    this.isDark = prefersDark;
-    if (this.isDark) {
-      document.body.classList.add('dark-theme');
+    // Load from localStorage or fallback to system preference
+    const savedTheme = localStorage.getItem('test-runner-theme');
+    if (savedTheme) {
+      this.isDark.set(savedTheme === 'dark');
+    } else {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      this.isDark.set(prefersDark);
     }
+    this.applyTheme();
   }
 
   openCreateDialog() {
-    this.showCreateDialog = true;
+    this.showCreateDialog.set(true);
   }
 
   onTestCreated() {
-    this.showCreateDialog = false;
+    this.showCreateDialog.set(false);
     this.testCreated.emit();
   }
 
   toggleTheme() {
-    this.isDark = !this.isDark;
-    if (this.isDark) {
+    this.isDark.update(d => !d);
+    localStorage.setItem('test-runner-theme', this.isDark() ? 'dark' : 'light');
+    this.applyTheme();
+  }
+
+  private applyTheme() {
+    if (this.isDark()) {
       document.body.classList.add('dark-theme');
     } else {
       document.body.classList.remove('dark-theme');
     }
   }
 
-  toSettings() {
-    console.log('Settings clicked');
+  onVariablesClick() {
+    this.openVariables.emit();
   }
 }

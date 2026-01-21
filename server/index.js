@@ -18,6 +18,29 @@ if (!fs.existsSync(TESTS_DIR)) {
 }
 
 const HISTORY_FILE = path.join(__dirname, 'run_history.json');
+const VARIABLES_FILE = path.join(__dirname, 'variables.json');
+
+// Helper to load variables
+function loadVariables() {
+    if (!fs.existsSync(VARIABLES_FILE)) {
+        return {};
+    }
+    try {
+        return JSON.parse(fs.readFileSync(VARIABLES_FILE, 'utf8'));
+    } catch (e) {
+        console.error('Failed to load variables:', e);
+        return {};
+    }
+}
+
+// Helper to save variables
+function saveVariables(vars) {
+    try {
+        fs.writeFileSync(VARIABLES_FILE, JSON.stringify(vars, null, 2));
+    } catch (e) {
+        console.error('Failed to save variables:', e);
+    }
+}
 
 // Helper to load history
 function loadHistory() {
@@ -151,7 +174,10 @@ app.post('/api/run', (req, res) => {
     const cmd = `npx playwright test "${fullPath}" --reporter=line ${headless ? '' : '--headed'}`;
     console.log('Running:', cmd);
 
-    exec(cmd, { cwd: path.join(__dirname, '..') }, (error, stdout, stderr) => {
+    const variables = loadVariables();
+    const envVars = { ...process.env, ...variables };
+
+    exec(cmd, { cwd: path.join(__dirname, '..'), env: envVars }, (error, stdout, stderr) => {
         let output = stdout + '\n' + stderr;
         
         // Strip ANSI escape codes
@@ -341,6 +367,17 @@ app.post('/api/test/save', (req, res) => {
         console.error('Save error:', err);
         res.status(500).json({ error: 'Failed to save file' });
     }
+});
+
+// GET /api/variables
+app.get('/api/variables', (req, res) => {
+    res.json(loadVariables());
+});
+
+// POST /api/variables
+app.post('/api/variables', (req, res) => {
+    saveVariables(req.body);
+    res.json({ message: 'Variables saved' });
 });
 
 app.listen(PORT, () => {

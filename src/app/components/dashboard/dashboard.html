@@ -1,6 +1,6 @@
 <div class="dashboard-container">
   <aside class="sidebar-area">
-    <app-sidebar (testCreated)="refreshTests()"></app-sidebar>
+    <app-sidebar (testCreated)="refreshTests()" (openVariables)="showVariablesPanel.set(true)"></app-sidebar>
   </aside>
   
   <main class="main-content">
@@ -8,15 +8,36 @@
       <h1>Painel de Controle</h1>
       <div class="filter-controls">
         <label class="toggle-switch">
-          <input type="checkbox" [(ngModel)]="isHeadless">
+          <input type="checkbox" [ngModel]="isHeadless()" (ngModelChange)="isHeadless.set($event)">
           <span class="switch-track"></span>
           <span class="label-text">Sem Interface (Headless)</span>
         </label>
-        <button class="primary-btn" (click)="onRunAll()" [disabled]="isRunningAny">▶ Executar Todos os Testes</button>
-        <select class="group-select" (change)="onGroupFilterChange($event)">
-          <option value="">Todos os Grupos</option>
-          <option *ngFor="let group of groups" [value]="group">{{ group }}</option>
-        </select>
+        <div class="custom-multiselect" [class.active]="showGroupDropdown()" (click)="toggleGroupDropdown($event)">
+          <div class="selection-display">
+            @if (selectedGroups().length === 0) {
+              Todos os Grupos
+            } @else {
+              {{ selectedGroups().length }} selecionado(s)
+            }
+            <span class="chevron">▾</span>
+          </div>
+          @if (showGroupDropdown()) {
+            <div class="dropdown-menu" (click)="$event.stopPropagation()">
+              <div class="dropdown-header">
+                <span>{{ groups().length }} grupos disponíveis</span>
+                <button class="clear-btn" *ngIf="selectedGroups().length > 0" (click)="clearGroups($event)">Limpar</button>
+              </div>
+              <div class="dropdown-items">
+                @for (group of groups(); track group) {
+                  <div class="dropdown-item" (click)="toggleGroup(group, $event)">
+                    <input type="checkbox" [checked]="selectedGroups().includes(group)" (click)="$event.stopPropagation()">
+                    <span class="item-name">{{ group }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
         <div class="search-box">
           <input type="text" placeholder="Filtrar testes..." (input)="onFilter($event)">
         </div>
@@ -25,7 +46,7 @@
     
     <div class="test-list-container">
       <app-test-list 
-        [nodes]="filteredTests" 
+        [nodes]="filteredTests()" 
         (nodeSelected)="onTestSelected($event)"
         (runRequest)="onRunTest($event)"
         (runGroupRequest)="onRunGroup($event)"
@@ -36,30 +57,40 @@
     </div>
   </main>
 
-  <app-create-test-dialog 
-    *ngIf="showCreateDialog" 
-    (close)="showCreateDialog = false"
-    (created)="refreshTests(); showCreateDialog = false">
-  </app-create-test-dialog>
+  @if (showCreateDialog()) {
+    <app-create-test-dialog 
+      (close)="showCreateDialog.set(false)"
+      (created)="refreshTests(); showCreateDialog.set(false)">
+    </app-create-test-dialog>
+  }
 
-  <app-code-editor-dialog
-    *ngIf="showCodeEditor && selectedNodeForEdit"
-    [node]="selectedNodeForEdit"
-    (close)="onCloseCodeEditor()"
-    (saved)="onCodeSaved()">
-  </app-code-editor-dialog>
+  @if (showCodeEditor() && selectedNodeForEdit()) {
+    <app-code-editor-dialog
+      [node]="selectedNodeForEdit()!"
+      (close)="onCloseCodeEditor()"
+      (saved)="onCodeSaved()">
+    </app-code-editor-dialog>
+  }
 
-  <app-delete-confirm-dialog
-    *ngIf="showDeleteDialog && nodeToDelete"
-    [node]="nodeToDelete"
-    (close)="showDeleteDialog = false; nodeToDelete = null"
-    (confirmed)="onConfirmDelete()">
-  </app-delete-confirm-dialog>
+  @if (showDeleteDialog() && nodeToDelete()) {
+    <app-delete-confirm-dialog
+      [node]="nodeToDelete()!"
+      (close)="showDeleteDialog.set(false); nodeToDelete.set(null)"
+      (confirmed)="onConfirmDelete()">
+    </app-delete-confirm-dialog>
+  }
 
-  <app-save-record-dialog
-    *ngIf="showSaveRecordDialog && recordingNode"
-    [node]="recordingNode"
-    (close)="showSaveRecordDialog = false; recordingNode = null"
-    (confirmed)="onConfirmRecord($event)">
-  </app-save-record-dialog>
+  @if (showSaveRecordDialog() && recordingNode()) {
+    <app-save-record-dialog
+      [node]="recordingNode()!"
+      (close)="showSaveRecordDialog.set(false); recordingNode.set(null)"
+      (confirmed)="onConfirmRecord($event)">
+    </app-save-record-dialog>
+  }
+
+  @if (showVariablesPanel()) {
+    <app-variables-panel
+      (close)="showVariablesPanel.set(false)">
+    </app-variables-panel>
+  }
 </div>

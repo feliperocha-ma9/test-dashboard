@@ -2,17 +2,18 @@
   <button class="menu-item primary" (click)="openCreateDialog()">
     <span class="icon">+</span> Criar Novo Teste
   </button>
-  <button class="menu-item" (click)="toSettings()">
-    <span class="icon">⚙️</span> Configurações
+  <button class="menu-item" (click)="onVariablesClick()">
+    <span class="icon">🔗</span> Variáveis de Ambiente
   </button>
   <button class="menu-item" (click)="toggleTheme()">
-    <span class="icon">{{ isDark ? '☀️' : '🌙' }}</span> 
-    {{ isDark ? 'Modo Claro' : 'Modo Escuro' }}
+    <span class="icon">{{ isDark() ? '☀️' : '🌙' }}</span> 
+    {{ isDark() ? 'Modo Claro' : 'Modo Escuro' }}
   </button>
 </div>
 
-<app-create-test-dialog 
-  *ngIf="showCreateDialog" 
-  (close)="showCreateDialog = false" 
-  (created)="onTestCreated()">
-</app-create-test-dialog>
+@if (showCreateDialog()) {
+  <app-create-test-dialog 
+    (close)="showCreateDialog.set(false)" 
+    (created)="onTestCreated()">
+  </app-create-test-dialog>
+}

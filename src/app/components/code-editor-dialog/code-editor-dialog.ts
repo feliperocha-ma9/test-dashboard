@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import { Component, OnInit, signal, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, TestNode } from '../../services/api';
@@ -11,14 +11,14 @@ import { ApiService, TestNode } from '../../services/api';
   styleUrl: './code-editor-dialog.css'
 })
 export class CodeEditorDialog implements OnInit {
-  @Input() node!: TestNode;
-  @Output() close = new EventEmitter<void>();
-  @Output() saved = new EventEmitter<void>();
+  node = input.required<TestNode>();
+  close = output<void>();
+  saved = output<void>();
 
-  content = '';
-  isSaving = false;
-  isLoading = true;
-  error = '';
+  content = signal('');
+  isSaving = signal(false);
+  isLoading = signal(true);
+  error = signal('');
 
   constructor(private api: ApiService) {}
 
@@ -27,29 +27,29 @@ export class CodeEditorDialog implements OnInit {
   }
 
   loadContent() {
-    this.isLoading = true;
-    this.api.getFileContent(this.node.path).subscribe({
+    this.isLoading.set(true);
+    this.api.getFileContent(this.node().path).subscribe({
       next: (res) => {
-        this.content = res.content;
-        this.isLoading = false;
+        this.content.set(res.content);
+        this.isLoading.set(false);
       },
       error: (err) => {
-        this.error = 'Falha ao carregar o conteúdo do arquivo';
-        this.isLoading = false;
+        this.error.set('Falha ao carregar o conteúdo do arquivo');
+        this.isLoading.set(false);
       }
     });
   }
 
   onSave() {
-    this.isSaving = true;
-    this.api.saveFileContent(this.node.path, this.content).subscribe({
+    this.isSaving.set(true);
+    this.api.saveFileContent(this.node().path, this.content()).subscribe({
       next: () => {
-        this.isSaving = false;
+        this.isSaving.set(false);
         this.saved.emit();
       },
       error: (err) => {
-        this.error = 'Falha ao salvar o arquivo';
-        this.isSaving = false;
+        this.error.set('Falha ao salvar o arquivo');
+        this.isSaving.set(false);
       }
     });
   }

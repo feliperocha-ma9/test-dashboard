@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TestNode } from '../../services/api';
 
@@ -10,9 +10,9 @@ import { TestNode } from '../../services/api';
   styleUrl: './delete-confirm-dialog.css'
 })
 export class DeleteConfirmDialog {
-  @Input() node!: TestNode;
-  @Output() close = new EventEmitter<void>();
-  @Output() confirmed = new EventEmitter<void>();
+  node = input.required<TestNode>();
+  close = output<void>();
+  confirmed = output<void>();
 
   onConfirm() {
     this.confirmed.emit();

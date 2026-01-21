@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TestNode } from '../../services/api';
 
@@ -10,41 +10,49 @@ import { TestNode } from '../../services/api';
   styleUrl: './test-list.css'
 })
 export class TestList {
-  @Input() nodes: TestNode[] = [];
-  @Output() nodeSelected = new EventEmitter<TestNode>();
-  @Output() runRequest = new EventEmitter<TestNode>();
-  @Output() runGroupRequest = new EventEmitter<TestNode>();
-  @Output() deleteRequest = new EventEmitter<TestNode>();
-  @Output() recordRequest = new EventEmitter<TestNode>();
-  @Output() editCodeRequest = new EventEmitter<TestNode>();
+  nodes = input<TestNode[]>([]);
+  nodeSelected = output<TestNode>();
+  runRequest = output<TestNode>();
+  runGroupRequest = output<TestNode>();
+  deleteRequest = output<TestNode>();
+  recordRequest = output<TestNode>();
+  editCodeRequest = output<TestNode>();
 
-  expandedPath: Set<string> = new Set();
-  expandedLogs: Set<string> = new Set(); // For showing logs of a file
+  expandedPath = signal<Set<string>>(new Set());
+  expandedLogs = signal<Set<string>>(new Set());
 
   toggleExpand(node: TestNode, event: Event) {
     event.stopPropagation();
     if (node.type === 'directory') {
-      if (this.expandedPath.has(node.path)) {
-        this.expandedPath.delete(node.path);
-      } else {
-        this.expandedPath.add(node.path);
-      }
+      this.expandedPath.update(set => {
+        const newSet = new Set(set);
+        if (newSet.has(node.path)) {
+          newSet.delete(node.path);
+        } else {
+          newSet.add(node.path);
+        }
+        return newSet;
+      });
     } else {
       // Toggle logs
-      if (this.expandedLogs.has(node.path)) {
-        this.expandedLogs.delete(node.path);
-      } else {
-        this.expandedLogs.add(node.path);
-      }
+      this.expandedLogs.update(set => {
+        const newSet = new Set(set);
+        if (newSet.has(node.path)) {
+          newSet.delete(node.path);
+        } else {
+          newSet.add(node.path);
+        }
+        return newSet;
+      });
     }
   }
 
   isExpanded(node: TestNode): boolean {
-    return this.expandedPath.has(node.path);
+    return this.expandedPath().has(node.path);
   }
 
   isLogsExpanded(node: TestNode): boolean {
-    return this.expandedLogs.has(node.path);
+    return this.expandedLogs().has(node.path);
   }
 
   onSelect(node: TestNode) {

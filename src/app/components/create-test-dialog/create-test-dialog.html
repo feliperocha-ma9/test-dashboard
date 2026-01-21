@@ -4,38 +4,38 @@
     
     <div class="form-group">
       <label>Nome do Teste</label>
-      <input type="text" [(ngModel)]="name" placeholder="ex: Fluxo de Login" autofocus>
-      <div class="hint" *ngIf="name">Será criado como: {{ fileName }}</div>
+      <input type="text" [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="ex: Fluxo de Login" autofocus>
+      <div class="hint" *ngIf="name()">Será criado como: {{ fileName() }}</div>
     </div>
 
     <div class="form-group">
       <label>Grupo (Pasta) <span class="required">*</span></label>
       <div class="group-selector-flex">
-        <select [(ngModel)]="group" class="group-select" *ngIf="existingGroups.length > 0 && !showNewGroup">
+        <select [ngModel]="group()" (ngModelChange)="group.set($event)" class="group-select" *ngIf="existingGroups().length > 0 && !showNewGroup()">
           <option value="">(Sem pasta)</option>
-          <option *ngFor="let g of existingGroups" [value]="g">{{ g }}</option>
+          <option *ngFor="let g of existingGroups()" [value]="g">{{ g }}</option>
         </select>
-        <input type="text" [(ngModel)]="group" *ngIf="existingGroups.length === 0 || showNewGroup" placeholder="ex: Autenticação">
-        <button class="toggle-btn" (click)="showNewGroup = !showNewGroup" *ngIf="existingGroups.length > 0">
-          {{ showNewGroup ? 'Selecionar Existente' : 'Nova Pasta' }}
+        <input type="text" [ngModel]="group()" (ngModelChange)="group.set($event)" *ngIf="existingGroups().length === 0 || showNewGroup()" placeholder="ex: Autenticação">
+        <button class="toggle-btn" (click)="showNewGroup.set(!showNewGroup())" *ngIf="existingGroups().length > 0">
+          {{ showNewGroup() ? 'Selecionar Existente' : 'Nova Pasta' }}
         </button>
       </div>
     </div>
 
     <div class="form-group checkbox-group">
       <label class="toggle-switch">
-        <input type="checkbox" [(ngModel)]="recordActions">
+        <input type="checkbox" [ngModel]="recordActions()" (ngModelChange)="recordActions.set($event)">
         <span class="switch-track"></span>
         <span class="label-text">Gravar ações com Codegen</span>
       </label>
     </div>
 
-    <div class="error-msg" *ngIf="error">{{ error }}</div>
+    <div class="error-msg" *ngIf="error()">{{ error() }}</div>
 
     <div class="actions">
-      <button class="secondary" (click)="onCancel()" [disabled]="isCreating">Cancelar</button>
-      <button class="primary" (click)="onCreate()" [disabled]="!name || !group || isCreating">
-        {{ isCreating ? 'Criando...' : 'Criar' }}
+      <button class="secondary" (click)="onCancel()" [disabled]="isCreating()">Cancelar</button>
+      <button class="primary" (click)="onCreate()" [disabled]="!name() || !group() || isCreating()">
+        {{ isCreating() ? 'Criando...' : 'Criar' }}
       </button>
     </div>
   </div>

@@ -1,4 +1,4 @@
-import { Component, Output, EventEmitter, OnInit } from '@angular/core';
+import { Component, OnInit, signal, computed, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, TestNode } from '../../services/api';
@@ -11,25 +11,31 @@ import { ApiService, TestNode } from '../../services/api';
   styleUrl: './create-test-dialog.css'
 })
 export class CreateTestDialog implements OnInit {
-  @Output() close = new EventEmitter<void>();
-  @Output() created = new EventEmitter<void>();
+  close = output<void>();
+  created = output<void>();
 
-  name = '';
-  group = '';
-  isCreating = false;
-  error = '';
-  existingGroups: string[] = [];
-  showNewGroup = false;
-  recordActions = true;
+  name = signal('');
+  group = signal('');
+  isCreating = signal(false);
+  error = signal('');
+  existingGroups = signal<string[]>([]);
+  showNewGroup = signal(false);
+  recordActions = signal(true);
+
+  fileName = computed(() => {
+    const n = this.name().trim();
+    if (!n) return '';
+    return `${n.toLowerCase().replace(/\s+/g, '_')}.spec.ts`;
+  });
 
   constructor(private api: ApiService) {}
 
   ngOnInit() {
     this.api.getTests().subscribe(nodes => {
-      this.existingGroups = this.extractDirectories(nodes);
-      console.log('Existing groups:', this.existingGroups);
-      if (this.existingGroups.length === 0) {
-        this.showNewGroup = true;
+      const groups = this.extractDirectories(nodes);
+      this.existingGroups.set(groups);
+      if (groups.length === 0) {
+        this.showNewGroup.set(true);
       }
     });
   }
@@ -48,27 +54,20 @@ export class CreateTestDialog implements OnInit {
     return dirs;
   }
 
-  get fileName(): string {
-    if (!this.name) return '';
-    const snake = this.name.trim().toLowerCase().replace(/\s+/g, '_');
-    return `${snake}.spec.ts`;
-  }
-// ... rest of the class can remain or be restated. 
-// I'll restate the methods to be safe.
   onCreate() {
-    if (!this.name) return;
+    if (!this.name()) return;
     
-    this.isCreating = true;
-    this.error = '';
+    this.isCreating.set(true);
+    this.error.set('');
 
-    this.api.createTest(this.name, this.group, this.recordActions).subscribe({
+    this.api.createTest(this.name(), this.group(), this.recordActions()).subscribe({
       next: () => {
-        this.isCreating = false;
+        this.isCreating.set(false);
         this.created.emit();
       },
       error: (err) => {
-        this.isCreating = false;
-        this.error = err.error?.error || 'Falha ao criar teste';
+        this.isCreating.set(false);
+        this.error.set(err.error?.error || 'Falha ao criar teste');
       }
     });
   }

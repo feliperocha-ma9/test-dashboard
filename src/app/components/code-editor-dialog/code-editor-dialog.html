@@ -1,32 +1,33 @@
 <div class="modal-overlay" (click)="onCancel()">
-    <div class="modal-content" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>Editar Teste: {{ node.name }}</h2>
-        <button class="close-btn" (click)="onCancel()">✕</button>
-      </div>
-  
-      <div class="editor-container" *ngIf="!isLoading">
-        <textarea 
-          [(ngModel)]="content" 
-          spellcheck="false"
-          placeholder="Carregando código do teste..."
-          [disabled]="isSaving">
-        </textarea>
-      </div>
-  
-      <div class="loading-state" *ngIf="isLoading">
-        <div class="spinner">⏳</div>
-        <p>Carregando conteúdo do teste...</p>
-      </div>
-  
-      <div class="error-msg" *ngIf="error">{{ error }}</div>
-  
-      <div class="actions">
-        <button class="secondary" (click)="onCancel()" [disabled]="isSaving">Cancelar</button>
-        <button class="primary" (click)="onSave()" [disabled]="isSaving || isLoading">
-          {{ isSaving ? 'Salvando...' : 'Salvar Alterações' }}
-        </button>
-      </div>
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Editar Teste: {{ node().name }}</h2>
+      <button class="close-btn" (click)="onCancel()">✕</button>
+    </div>
+
+    <div class="editor-container" *ngIf="!isLoading()">
+      <textarea 
+        [ngModel]="content()" 
+        (ngModelChange)="content.set($event)" 
+        spellcheck="false"
+        placeholder="Carregando código do teste..."
+        [disabled]="isSaving()">
+      </textarea>
+    </div>
+
+    <div class="loading-state" *ngIf="isLoading()">
+      <div class="spinner">⏳</div>
+      <p>Carregando conteúdo do teste...</p>
+    </div>
+
+    <div class="error-msg" *ngIf="error()">{{ error() }}</div>
+
+    <div class="actions">
+      <button class="secondary" (click)="onCancel()" [disabled]="isSaving()">Cancelar</button>
+      <button class="primary" (click)="onSave()" [disabled]="isSaving() || isLoading()">
+        {{ isSaving() ? 'Salvando...' : 'Salvar Alterações' }}
+      </button>
     </div>
   </div>
+</div>
   
