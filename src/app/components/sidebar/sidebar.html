@@ -1,0 +1,18 @@
+<div class="sidebar-menu">
+  <button class="menu-item primary" (click)="openCreateDialog()">
+    <span class="icon">+</span> Create New Test
+  </button>
+  <button class="menu-item" (click)="toSettings()">
+    <span class="icon">⚙️</span> Settings
+  </button>
+  <button class="menu-item" (click)="toggleTheme()">
+    <span class="icon">{{ isDark ? '☀️' : '🌙' }}</span> 
+    {{ isDark ? 'Light Mode' : 'Dark Mode' }}
+  </button>
+</div>
+
+<app-create-test-dialog 
+  *ngIf="showCreateDialog" 
+  (close)="showCreateDialog = false" 
+  (created)="onTestCreated()">
+</app-create-test-dialog>

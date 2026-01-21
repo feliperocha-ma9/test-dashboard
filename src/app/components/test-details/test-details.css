@@ -1,0 +1,123 @@
+.empty-state {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    color: var(--text-secondary);
+}
+
+.details-container {
+    padding: 2rem;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.path {
+    color: var(--text-secondary);
+    font-family: var(--mono-font);
+    font-size: 0.9rem;
+}
+
+.run-btn {
+    background-color: var(--success-color);
+    color: white;
+    padding: 0.5rem 1.5rem;
+}
+
+.run-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.status-card {
+    background: var(--card-bg);
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    margin-bottom: 1rem;
+}
+
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.status-badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--border-color);
+    font-weight: bold;
+    font-size: 0.8rem;
+}
+
+.status-badge.passed {
+    background: rgba(35, 134, 54, 0.2);
+    color: #3fb950;
+    border: 1px solid rgba(35, 134, 54, 0.5);
+}
+
+.status-badge.failed {
+    background: rgba(218, 54, 51, 0.2);
+    color: #f85149;
+    border: 1px solid rgba(218, 54, 51, 0.5);
+}
+
+.logs-section {
+    margin-top: 1rem;
+}
+
+.logs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 4px 4px 0 0;
+    background: var(--card-bg);
+}
+
+.logs-header:hover {
+    background: var(--border-color);
+}
+
+.logs-header h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.logs-content {
+    background: #0d1117;
+    padding: 1rem;
+    border-radius: 0 0 4px 4px;
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-top: none;
+}
+
+pre {
+    margin: 0;
+    font-family: var(--mono-font);
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.arrow {
+    transition: transform 0.2s;
+}
+
+.arrow.rotated {
+    transform: rotate(180deg);
+}

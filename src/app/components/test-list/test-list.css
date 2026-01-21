@@ -1,0 +1,206 @@
+.node-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.node-list li {
+    margin-bottom: 2px;
+}
+
+.node-content {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.node-content:hover {
+    background-color: rgba(48, 54, 61, 0.05);
+    color: var(--text-primary);
+}
+
+/* Running state with high specificity to override file/folder backgrounds */
+.node-list .node-content.running {
+    background: linear-gradient(90deg,
+            rgba(37, 99, 235, 0.08) 0%,
+            rgba(37, 99, 235, 0.25) 50%,
+            rgba(37, 99, 235, 0.08) 100%) !important;
+    background-size: 200% 100% !important;
+    animation: shimmer 1.5s infinite linear, pulse 2s infinite ease-in-out;
+    border-left: 4px solid var(--accent-color);
+    position: relative;
+    overflow: hidden;
+}
+
+body.dark-theme .node-list .node-content.running {
+    background: linear-gradient(90deg,
+            rgba(88, 166, 255, 0.1) 0%,
+            rgba(88, 166, 255, 0.35) 50%,
+            rgba(88, 166, 255, 0.1) 100%) !important;
+    background-size: 200% 100% !important;
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 0.8;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.8;
+    }
+}
+
+body.dark-theme .node-content:hover {
+    background-color: rgba(48, 54, 61, 0.4);
+}
+
+.folder .node-content {
+    font-weight: 500;
+}
+
+.file .node-content {
+    color: var(--text-primary);
+    background: rgba(33, 38, 45, 0.03);
+}
+
+body.dark-theme .file .node-content {
+    background: rgba(33, 38, 45, 0.3);
+}
+
+.file .node-content:hover {
+    background: rgba(33, 38, 45, 0.06);
+    border-color: var(--border-color);
+}
+
+body.dark-theme .file .node-content:hover {
+    background: rgba(33, 38, 45, 0.6);
+}
+
+.icon {
+    margin-right: 12px;
+    width: 20px;
+    display: flex;
+    justify-content: center;
+    font-size: 1.1em;
+}
+
+.name {
+    flex: 1;
+    font-family: var(--mono-font);
+    font-size: 0.9rem;
+}
+
+.meta-info {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-right: 1rem;
+    opacity: 0.7;
+}
+
+.run-btn {
+    padding: 4px 8px;
+    background: transparent;
+    color: var(--success-color);
+    border: 1px solid var(--border-color);
+    opacity: 0;
+    transform: translateX(10px);
+}
+
+.node-content:hover .run-btn {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.run-btn:hover {
+    background: rgba(35, 134, 54, 0.2);
+    border-color: var(--success-color);
+}
+
+.delete-btn {
+    color: var(--error-color) !important;
+    margin-right: 0.5rem;
+}
+
+.delete-btn:hover {
+    background: rgba(218, 54, 51, 0.1) !important;
+    border-color: var(--error-color) !important;
+}
+
+.run-btn:disabled {
+    opacity: 0.3 !important;
+    cursor: not-allowed;
+    filter: grayscale(1);
+}
+
+.run-btn:disabled:hover {
+    background: transparent !important;
+    border-color: var(--border-color) !important;
+}
+
+.children {
+    padding-left: 24px;
+    position: relative;
+    margin-top: 2px;
+}
+
+.children::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border-color);
+    opacity: 0.5;
+}
+
+.logs {
+    margin: 0.5rem 0 0.5rem 2rem;
+    background: var(--code-bg);
+    border-radius: 6px;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+}
+
+.logs pre {
+    margin: 0;
+    font-family: var(--mono-font);
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.spinner {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}

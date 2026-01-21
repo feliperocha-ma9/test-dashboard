@@ -1,0 +1,40 @@
+<ul class="node-list">
+  <li *ngFor="let node of nodes" [class.file]="node.type === 'file'" [class.folder]="node.type === 'directory'">
+    
+    <div class="node-content" [class.running]="node.isRunning" (click)="toggleExpand(node, $event)">
+      <!-- Icon -->
+      <span class="icon" *ngIf="node.type === 'directory'">
+        {{ isExpanded(node) ? '📂' : '📁' }}
+      </span>
+      <span class="icon" *ngIf="node.type === 'file'">
+        <span *ngIf="node.isRunning" class="spinner">⏳</span>
+        <span *ngIf="!node.isRunning">{{ getStatusIcon(node.status) }}</span>
+      </span>
+
+      <span class="name">{{ node.name }}</span>
+      <button class="run-btn group-run" *ngIf="node.type === 'directory'" (click)="onRunGroup(node, $event)" [disabled]="isAnyRunning(node)" title="Run All in Group">▶ Run All</button>
+      <!-- File specific controls -->
+      <ng-container *ngIf="node.type === 'file'">
+        <span class="meta-info">{{ formatDate(node.lastRun) }}</span>
+        <button class="run-btn delete-btn" (click)="onDelete(node, $event)" [disabled]="isAnyRunning(node)" title="Delete Test">🗑️</button>
+        <button class="run-btn" (click)="onRun(node, $event)" [disabled]="isAnyRunning(node)" title="Run Test">▶</button>
+      </ng-container>
+    </div>
+
+    <!-- Recursive Children -->
+    <div *ngIf="node.type === 'directory' && isExpanded(node)" class="children">
+      <app-test-list 
+        [nodes]="node.children || []" 
+        (nodeSelected)="onChildSelect($event)"
+        (runRequest)="onChildRun($event)"
+        (runGroupRequest)="onChildRunGroup($event)"
+        (deleteRequest)="onChildDelete($event)">
+      </app-test-list>
+    </div>
+
+    <!-- Logs -->
+    <div *ngIf="node.type === 'file' && isLogsExpanded(node)" class="logs">
+      <pre>{{ node.logs || 'No logs available' }}</pre>
+    </div>
+  </li>
+</ul>

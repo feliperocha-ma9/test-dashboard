@@ -1,0 +1,41 @@
+<div class="modal-overlay">
+  <div class="modal-content">
+    <h2>Create New Test</h2>
+    
+    <div class="form-group">
+      <label>Test Name</label>
+      <input type="text" [(ngModel)]="name" placeholder="e.g. Login Flow" autofocus>
+      <div class="hint" *ngIf="name">Will be created as: {{ fileName }}</div>
+    </div>
+
+    <div class="form-group">
+      <label>Group (Folder)</label>
+      <div class="group-selector-flex">
+        <select [(ngModel)]="group" class="group-select" *ngIf="existingGroups.length > 0 && !showNewGroup">
+          <option value="">(No folder)</option>
+          <option *ngFor="let g of existingGroups" [value]="g">{{ g }}</option>
+        </select>
+        <input type="text" [(ngModel)]="group" *ngIf="existingGroups.length === 0 || showNewGroup" placeholder="e.g. Auth">
+        <button class="toggle-btn" (click)="showNewGroup = !showNewGroup" *ngIf="existingGroups.length > 0">
+          {{ showNewGroup ? 'Select Existing' : 'New Folder' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="form-group checkbox-group">
+      <label class="headless-toggle">
+        <input type="checkbox" [(ngModel)]="recordActions">
+        <span>Record actions with Codegen</span>
+      </label>
+    </div>
+
+    <div class="error-msg" *ngIf="error">{{ error }}</div>
+
+    <div class="actions">
+      <button class="secondary" (click)="onCancel()" [disabled]="isCreating">Cancel</button>
+      <button class="primary" (click)="onCreate()" [disabled]="!name || isCreating">
+        {{ isCreating ? 'Creating...' : 'Create' }}
+      </button>
+    </div>
+  </div>
+</div>

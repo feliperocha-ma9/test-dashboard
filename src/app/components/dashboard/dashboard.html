@@ -1,0 +1,35 @@
+<div class="dashboard-container">
+  <aside class="sidebar-area">
+    <app-sidebar (testCreated)="refreshTests()"></app-sidebar>
+  </aside>
+  
+  <main class="main-content">
+    <header class="content-header">
+      <h1>Dashboard</h1>
+      <div class="filter-controls">
+        <label class="headless-toggle">
+          <input type="checkbox" [(ngModel)]="isHeadless">
+          <span>Headless</span>
+        </label>
+        <button class="primary-btn" (click)="onRunAll()" [disabled]="isRunningAny">▶ Run All Tests</button>
+        <select class="group-select" (change)="onGroupFilterChange($event)">
+          <option value="">All Groups</option>
+          <option *ngFor="let group of groups" [value]="group">{{ group }}</option>
+        </select>
+        <div class="search-box">
+          <input type="text" placeholder="Filter tests..." (input)="onFilter($event)">
+        </div>
+      </div>
+    </header>
+    
+    <div class="test-list-container">
+      <app-test-list 
+        [nodes]="filteredTests" 
+        (nodeSelected)="onTestSelected($event)"
+        (runRequest)="onRunTest($event)"
+        (runGroupRequest)="onRunGroup($event)"
+        (deleteRequest)="onDeleteTest($event)">
+      </app-test-list>
+    </div>
+  </main>
+</div>

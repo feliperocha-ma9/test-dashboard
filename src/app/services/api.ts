@@ -1,0 +1,45 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export interface TestNode {
+  name: string;
+  path: string;
+  type: 'file' | 'directory';
+  children?: TestNode[];
+  status?: 'passed' | 'failed' | 'not-run';
+  lastRun?: string | null;
+  logs?: string | null;
+  isRunning?: boolean;
+}
+
+export interface RunResult {
+  passed: boolean;
+  output: string;
+  command: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ApiService {
+  private apiUrl = 'http://localhost:3001/api';
+
+  constructor(private http: HttpClient) { }
+
+  getTests(): Observable<TestNode[]> {
+    return this.http.get<TestNode[]>(`${this.apiUrl}/tests`);
+  }
+
+  createTest(name: string, group?: string, record: boolean = false): Observable<any> {
+    return this.http.post(`${this.apiUrl}/create`, { name, group, record });
+  }
+
+  runTest(testPath: string, headless: boolean = true): Observable<RunResult> {
+    return this.http.post<RunResult>(`${this.apiUrl}/run`, { testPath, headless });
+  }
+
+  deleteTest(testPath: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/delete`, { body: { testPath } });
+  }
+}
