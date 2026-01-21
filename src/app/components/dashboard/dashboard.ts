@@ -165,10 +165,6 @@ export class Dashboard implements OnInit, OnDestroy {
     this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
-  onGroupFilterChange(event: any) {
-    // Legacy method, removing in favor of toggleGroup
-  }
-
   toggleGroup(group: string, event: Event) {
     event.stopPropagation();
     this.selectedGroups.update(groups => {
@@ -348,5 +344,54 @@ export class Dashboard implements OnInit, OnDestroy {
   @HostListener('document:click')
   onDocumentClick() {
     this.showGroupDropdown.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    this.closeTopMostOverlay();
+  }
+
+  private closeTopMostOverlay() {
+    // 1. Dropdowns (most transient)
+    if (this.showGroupDropdown()) {
+      this.showGroupDropdown.set(false);
+      return;
+    }
+
+    // 2. Variables Panel (often overlays dialogs)
+    if (this.showVariablesPanel()) {
+      this.showVariablesPanel.set(false);
+      return;
+    }
+
+    // 3. Temporary Dialogs/Confirmation
+    if (this.showSaveRecordDialog()) {
+      this.showSaveRecordDialog.set(false);
+      this.recordingNode.set(null);
+      return;
+    }
+
+    if (this.showDeleteDialog()) {
+      this.showDeleteDialog.set(false);
+      this.nodeToDelete.set(null);
+      return;
+    }
+
+    if (this.showDeleteGroupDialog()) {
+      this.showDeleteGroupDialog.set(false);
+      this.groupToDelete.set(null);
+      return;
+    }
+
+    // 4. Main Dialogs (Editor/Create)
+    if (this.showCodeEditor()) {
+      this.onCloseCodeEditor();
+      return;
+    }
+
+    if (this.showCreateDialog()) {
+      this.showCreateDialog.set(false);
+      return;
+    }
   }
 }
