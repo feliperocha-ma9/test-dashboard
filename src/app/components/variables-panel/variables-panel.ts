@@ -21,6 +21,7 @@ export class VariablesPanel implements OnInit {
   rows = signal<VariableRow[]>([]);
   isLoading = signal(true);
   isSaving = signal(false);
+  copiedIndex = signal<number | null>(null); // This signal already exists and tracks the copied row index
 
   constructor(private api: ApiService) {}
 
@@ -77,6 +78,15 @@ export class VariablesPanel implements OnInit {
         this.isSaving.set(false);
         alert('Falha ao salvar variáveis');
       }
+    });
+  }
+
+  copyToClipboard(row: VariableRow, index: number) {
+    if (!row.key.trim()) return;
+    const path = `process.env.${row.key.trim()}`;
+    navigator.clipboard.writeText(path).then(() => {
+      this.copiedIndex.set(index);
+      setTimeout(() => this.copiedIndex.set(null), 2000);
     });
   }
 

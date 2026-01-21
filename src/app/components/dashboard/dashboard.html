@@ -1,12 +1,16 @@
 <div class="dashboard-container">
-  <aside class="sidebar-area">
-    <app-sidebar (testCreated)="refreshTests()" (openVariables)="showVariablesPanel.set(true)"></app-sidebar>
-  </aside>
   
   <main class="main-content">
     <header class="content-header">
-      <h1>Painel de Controle</h1>
+      <div class="header-left">
+        <h1>Dashboard de Testes</h1>
+      </div>
       <div class="filter-controls">
+        <div class="theme-toggle-container">
+          <button class="theme-toggle-btn" (click)="toggleTheme()" [title]="isDark() ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'">
+            <span class="icon">{{ isDark() ? '☀️' : '🌙' }}</span>
+          </button>
+        </div>
         <label class="toggle-switch">
           <input type="checkbox" [ngModel]="isHeadless()" (ngModelChange)="isHeadless.set($event)">
           <span class="switch-track"></span>
@@ -25,7 +29,9 @@
             <div class="dropdown-menu" (click)="$event.stopPropagation()">
               <div class="dropdown-header">
                 <span>{{ groups().length }} grupos disponíveis</span>
-                <button class="clear-btn" *ngIf="selectedGroups().length > 0" (click)="clearGroups($event)">Limpar</button>
+                @if (selectedGroups().length > 0) {
+                  <button class="clear-btn" (click)="clearGroups($event)">Limpar</button>
+                }
               </div>
               <div class="dropdown-items">
                 @for (group of groups(); track group) {
@@ -51,6 +57,7 @@
         (runRequest)="onRunTest($event)"
         (runGroupRequest)="onRunGroup($event)"
         (deleteRequest)="onDeleteTest($event)"
+        (deleteGroupRequest)="onDeleteGroup($event)"
         (recordRequest)="onRecordTest($event)"
         (editCodeRequest)="onEditCodeTest($event)">
       </app-test-list>
@@ -59,12 +66,12 @@
 
   @if (showCreateDialog()) {
     <app-create-test-dialog 
-      (close)="showCreateDialog.set(false)"
+      (close)="showCreateDialog.set(false)" 
       (created)="refreshTests(); showCreateDialog.set(false)">
     </app-create-test-dialog>
   }
 
-  @if (showCodeEditor() && selectedNodeForEdit()) {
+  @if (showCodeEditor()) {
     <app-code-editor-dialog
       [node]="selectedNodeForEdit()!"
       (close)="onCloseCodeEditor()"
@@ -80,6 +87,14 @@
     </app-delete-confirm-dialog>
   }
 
+  @if (showDeleteGroupDialog() && groupToDelete()) {
+    <app-delete-group-dialog
+      [node]="groupToDelete()!"
+      (close)="showDeleteGroupDialog.set(false); groupToDelete.set(null)"
+      (confirmed)="onConfirmDeleteGroup()">
+    </app-delete-group-dialog>
+  }
+
   @if (showSaveRecordDialog() && recordingNode()) {
     <app-save-record-dialog
       [node]="recordingNode()!"
@@ -93,4 +108,13 @@
       (close)="showVariablesPanel.set(false)">
     </app-variables-panel>
   }
+
+  <div class="fab-container">
+    <button class="fab-btn secondary-fab" (click)="showVariablesPanel.set(true)" title="Variáveis de Ambiente">
+      <span class="icon">🔗</span>
+    </button>
+    <button class="fab-btn primary-fab" (click)="showCreateDialog.set(true)" title="Criar Novo Teste">
+      <span class="icon">+</span>
+    </button>
+  </div>
 </div>

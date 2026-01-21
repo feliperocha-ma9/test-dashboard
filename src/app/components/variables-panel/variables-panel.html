@@ -28,6 +28,13 @@
                 placeholder="valor" 
                 class="value-input"
                 [disabled]="isSaving()">
+              <button 
+                class="copy-btn" 
+                (click)="copyToClipboard(row, $index)" 
+                [title]="'Copiar process.env.' + row.key"
+                [disabled]="!row.key.trim() || isSaving()">
+                {{ copiedIndex() === $index ? '✅' : '📋' }}
+              </button>
               <button class="delete-row" (click)="removeRow($index)" [disabled]="isSaving()">🗑️</button>
             </div>
           }

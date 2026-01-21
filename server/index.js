@@ -83,8 +83,21 @@ function getTests(dir) {
                 };
             } else {
                 const runData = history[relativePath] || {};
+                let displayName = item.name;
+                
+                try {
+                    const content = fs.readFileSync(fullPath, 'utf8');
+                    const match = content.match(/test\(['"](.*?)['"]/);
+                    if (match && match[1]) {
+                        displayName = match[1];
+                    }
+                } catch (e) {
+                    console.error(`Failed to read test name from ${fullPath}:`, e);
+                }
+
                 return {
-                    name: item.name,
+                    name: displayName,
+                    fileName: item.name,
                     path: relativePath,
                     type: 'file',
                     status: runData.status || 'not-run',
@@ -92,7 +105,7 @@ function getTests(dir) {
                     logs: runData.logs || null
                 };
             }
-        }).filter(node => node.type === 'directory' || node.name.endsWith('.spec.ts'));
+        }).filter(node => node.type === 'directory' || (node.fileName && node.fileName.endsWith('.spec.ts')));
     }
     
     return traverse(dir);
@@ -149,6 +162,21 @@ test('${name}', async ({ page }) => {
                 detached: true,
                 stdio: 'ignore'
             });
+
+            codegen.on('exit', () => {
+                try {
+                    if (fs.existsSync(filePath)) {
+                        let content = fs.readFileSync(filePath, 'utf8');
+                        // Replace the generic 'test' name from codegen with the actual name
+                        content = content.replace(/test\('test',/g, `test('${name}',`);
+                        fs.writeFileSync(filePath, content);
+                        console.log(`Fixed test name in ${filePath}`);
+                    }
+                } catch (e) {
+                    console.error('Failed to fix test name after initial record:', e);
+                }
+            });
+
             codegen.unref();
         }
 
@@ -171,7 +199,7 @@ app.post('/api/run', (req, res) => {
     const safePath = path.normalize(testPath).replace(/^(\.\.(\/|\\|$))+/, '');
     const fullPath = path.join('tests', safePath);
     
-    const cmd = `npx playwright test "${fullPath}" --reporter=line ${headless ? '' : '--headed'}`;
+    const cmd = `npx playwright test "${fullPath}" --reporter=line ${headless ? '' : '--headed --workers=1'}`;
     console.log('Running:', cmd);
 
     const variables = loadVariables();
@@ -236,6 +264,38 @@ app.delete('/api/delete', (req, res) => {
     }
 });
 
+// DELETE /api/delete-group
+app.delete('/api/delete-group', (req, res) => {
+    const { testPath } = req.body;
+    if (!testPath) return res.status(400).json({ error: 'No test path provided' });
+
+    const safePath = path.normalize(testPath).replace(/^(\.\.(\/|\\|$))+/, '');
+    const fullPath = path.join('tests', safePath);
+
+    if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isDirectory()) {
+        return res.status(404).json({ error: 'Group directory not found' });
+    }
+
+    try {
+        // Recursive deletion
+        fs.rmSync(fullPath, { recursive: true, force: true });
+        
+        // Remove all children from history
+        const history = loadHistory();
+        Object.keys(history).forEach(key => {
+            if (key.startsWith(testPath)) {
+                delete history[key];
+            }
+        });
+        saveHistory(history);
+
+        res.json({ message: 'Group deleted', path: testPath });
+    } catch (err) {
+        console.error('Delete group error:', err);
+        res.status(500).json({ error: 'Failed to delete group' });
+    }
+});
+
 // --- Recording Flow with Confirmation ---
 const activeRecordings = new Map();
 
@@ -278,7 +338,20 @@ app.post('/api/edit', (req, res) => {
         codegen.on('exit', () => {
             console.log(`Recording process ${recordingId} exited.`);
             const rec = activeRecordings.get(recordingId);
-            if (rec) rec.status = 'finished';
+            if (rec) {
+                rec.status = 'finished';
+                try {
+                    if (fs.existsSync(rec.tempPath)) {
+                        let content = fs.readFileSync(rec.tempPath, 'utf8');
+                        // The test path usually has the name as the base filename
+                        const actualName = path.basename(rec.testPath, '.spec.ts').replace(/_/g, ' ');
+                        content = content.replace(/test\('test',/g, `test('${actualName}',`);
+                        fs.writeFileSync(rec.tempPath, content);
+                    }
+                } catch (e) {
+                    console.error('Failed to fix test name in temp file:', e);
+                }
+            }
         });
 
         codegen.unref();

@@ -1,0 +1,37 @@
+<div class="modal-overlay" (click)="onCancel()">
+  <div class="modal-content danger" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>⚠️ Excluir Grupo</h2>
+      <button class="close-btn" (click)="onCancel()">✕</button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="warning-box">
+        <p>Você está prestes a excluir o grupo <strong>"{{ node().name }}"</strong> e todos os seus <strong>{{ node().children?.length || 0 }}</strong> testes internos.</p>
+        <p class="critical">Esta ação é irreversível!</p>
+      </div>
+
+      <div class="confirmation-form">
+        <p>Para confirmar, digite o nome da pasta abaixo:</p>
+        <code class="folder-name">{{ node().name }}</code>
+        
+        <input 
+          type="text" 
+          [(ngModel)]="confirmName" 
+          placeholder="Digite o nome aqui..."
+          class="confirm-input"
+          [disabled]="isVerifying()">
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="secondary" (click)="onCancel()" [disabled]="isVerifying()">Cancelar</button>
+      <button 
+        class="danger-btn" 
+        (click)="onConfirm()" 
+        [disabled]="!isValid() || isVerifying()">
+        {{ isVerifying() ? 'Excluindo...' : 'Tenho certeza, excluir tudo' }}
+      </button>
+    </div>
+  </div>
+</div>

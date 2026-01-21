@@ -15,6 +15,7 @@ export class TestList {
   runRequest = output<TestNode>();
   runGroupRequest = output<TestNode>();
   deleteRequest = output<TestNode>();
+  deleteGroupRequest = output<TestNode>();
   recordRequest = output<TestNode>();
   editCodeRequest = output<TestNode>();
 
@@ -76,6 +77,11 @@ export class TestList {
     this.deleteRequest.emit(node);
   }
 
+  onDeleteGroup(node: TestNode, event: Event) {
+    event.stopPropagation();
+    this.deleteGroupRequest.emit(node);
+  }
+
   onRecord(node: TestNode, event: Event) {
     event.stopPropagation();
     this.recordRequest.emit(node);
@@ -101,6 +107,10 @@ export class TestList {
 
   onChildDelete(node: TestNode) {
     this.deleteRequest.emit(node);
+  }
+
+  onChildDeleteGroup(node: TestNode) {
+    this.deleteGroupRequest.emit(node);
   }
 
   onChildRecord(node: TestNode) {
@@ -133,7 +143,7 @@ export class TestList {
   }
 
   isAnyRunning(node: TestNode): boolean {
-    if (node.isRunning) return true;
+    if (node.isRunning || node.isQueued) return true;
     if (node.children) {
       return node.children.some(child => this.isAnyRunning(child));
     }

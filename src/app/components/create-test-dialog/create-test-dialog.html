@@ -5,20 +5,32 @@
     <div class="form-group">
       <label>Nome do Teste</label>
       <input type="text" [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="ex: Fluxo de Login" autofocus>
-      <div class="hint" *ngIf="name()">Será criado como: {{ fileName() }}</div>
+      @if (name()) {
+        <div class="hint">Será criado como: {{ fileName() }}</div>
+      }
     </div>
 
     <div class="form-group">
       <label>Grupo (Pasta) <span class="required">*</span></label>
       <div class="group-selector-flex">
-        <select [ngModel]="group()" (ngModelChange)="group.set($event)" class="group-select" *ngIf="existingGroups().length > 0 && !showNewGroup()">
-          <option value="">(Sem pasta)</option>
-          <option *ngFor="let g of existingGroups()" [value]="g">{{ g }}</option>
-        </select>
-        <input type="text" [ngModel]="group()" (ngModelChange)="group.set($event)" *ngIf="existingGroups().length === 0 || showNewGroup()" placeholder="ex: Autenticação">
-        <button class="toggle-btn" (click)="showNewGroup.set(!showNewGroup())" *ngIf="existingGroups().length > 0">
-          {{ showNewGroup() ? 'Selecionar Existente' : 'Nova Pasta' }}
-        </button>
+        @if (existingGroups().length > 0 && !showNewGroup()) {
+          <select [ngModel]="group()" (ngModelChange)="group.set($event)" class="group-select">
+            <option value="">(Sem pasta)</option>
+            @for (g of existingGroups(); track g) {
+              <option [value]="g">{{ g }}</option>
+            }
+          </select>
+        }
+        
+        @if (existingGroups().length === 0 || showNewGroup()) {
+          <input type="text" [ngModel]="group()" (ngModelChange)="group.set($event)" placeholder="ex: Autenticação">
+        }
+
+        @if (existingGroups().length > 0) {
+          <button class="toggle-btn" (click)="showNewGroup.set(!showNewGroup())">
+            {{ showNewGroup() ? 'Selecionar Existente' : 'Nova Pasta' }}
+          </button>
+        }
       </div>
     </div>
 
@@ -30,7 +42,9 @@
       </label>
     </div>
 
-    <div class="error-msg" *ngIf="error()">{{ error() }}</div>
+    @if (error()) {
+      <div class="error-msg">{{ error() }}</div>
+    }
 
     <div class="actions">
       <button class="secondary" (click)="onCancel()" [disabled]="isCreating()">Cancelar</button>

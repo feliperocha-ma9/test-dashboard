@@ -4,12 +4,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: var(--modal-overlay);
-    z-index: 1000;
+    background: rgba(0, 0, 0, 0.1);
+    z-index: 5000;
     display: flex;
     justify-content: flex-end;
     animation: fadeIn 0.3s ease;
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(1px);
 }
 
 .panel-content {
@@ -131,7 +131,8 @@
     opacity: 0.5;
 }
 
-.delete-row {
+.delete-row,
+.copy-btn {
     background: none;
     border: none;
     cursor: pointer;
@@ -142,9 +143,20 @@
     align-items: center;
     justify-content: center;
     transition: all 0.2s;
+    font-size: 1.1rem;
 }
 
-.delete-row:hover {
+.copy-btn:hover:not(:disabled) {
+    color: var(--accent-color);
+    background: rgba(37, 99, 235, 0.1);
+}
+
+.copy-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.delete-row:hover:not(:disabled) {
     color: #ef4444;
     background: rgba(239, 68, 68, 0.1);
 }

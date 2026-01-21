@@ -11,6 +11,7 @@ export interface TestNode {
   lastRun?: string | null;
   logs?: string | null;
   isRunning?: boolean;
+  isQueued?: boolean;
 }
 
 export interface RunResult {
@@ -41,6 +42,10 @@ export class ApiService {
 
   deleteTest(testPath: string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/delete`, { body: { testPath } });
+  }
+
+  deleteGroup(testPath: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/delete-group`, { body: { testPath } });
   }
 
   editTest(testPath: string): Observable<{ recordingId: string }> {

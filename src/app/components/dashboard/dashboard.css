@@ -1,34 +1,34 @@
 .dashboard-container {
-    display: grid;
-    grid-template-columns: 250px 1fr;
+    display: block;
     height: 100vh;
     overflow: hidden;
     background: var(--bg-color);
 }
 
-.sidebar-area {
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--border-color);
-    display: flex;
-    flex-direction: column;
-}
-
 .main-content {
     display: flex;
     flex-direction: column;
+    height: 100vh;
     overflow: hidden;
     background: var(--main-gradient);
 }
 
 .content-header {
-    padding: 1.5rem 2rem;
+    padding: 1rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--border-color);
     background: var(--header-bg);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(12px);
     z-index: 10;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
 }
 
 .content-header h1 {
@@ -261,6 +261,83 @@ body.dark-theme .switch-track {
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+.theme-toggle-btn {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 1.1rem;
+}
+
+.theme-toggle-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--accent-color);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.fab-container {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    z-index: 2000;
+}
+
+.fab-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.primary-fab {
+    background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+}
+
+.secondary-fab {
+    background: #475569;
+    width: 48px;
+    height: 48px;
+    align-self: flex-end;
+}
+
+.fab-btn:hover {
+    transform: scale(1.1) translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+.fab-btn .icon {
+    line-height: 1;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
     }
 }
 

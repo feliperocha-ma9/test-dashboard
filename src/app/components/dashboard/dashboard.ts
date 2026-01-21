@@ -1,11 +1,12 @@
 import { Component, OnInit, OnDestroy, signal, computed, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Sidebar } from '../sidebar/sidebar';
+import { lastValueFrom, Observable } from 'rxjs';
 import { TestList } from '../test-list/test-list';
 import { CreateTestDialog } from '../create-test-dialog/create-test-dialog';
 import { CodeEditorDialog } from '../code-editor-dialog/code-editor-dialog';
 import { DeleteConfirmDialog } from '../delete-confirm-dialog/delete-confirm-dialog';
+import { DeleteGroupDialog } from '../delete-group-dialog/delete-group-dialog';
 import { SaveRecordDialog } from '../save-record-dialog/save-record-dialog';
 import { VariablesPanel } from '../variables-panel/variables-panel';
 import { ApiService, TestNode } from '../../services/api';
@@ -13,7 +14,7 @@ import { ApiService, TestNode } from '../../services/api';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, Sidebar, TestList, CreateTestDialog, CodeEditorDialog, DeleteConfirmDialog, SaveRecordDialog, VariablesPanel],
+  imports: [CommonModule, FormsModule, TestList, CreateTestDialog, CodeEditorDialog, DeleteConfirmDialog, DeleteGroupDialog, SaveRecordDialog, VariablesPanel],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -26,13 +27,16 @@ export class Dashboard implements OnInit, OnDestroy {
   showCreateDialog = signal(false);
   showCodeEditor = signal(false);
   showDeleteDialog = signal(false);
+  showDeleteGroupDialog = signal(false);
   showSaveRecordDialog = signal(false);
   showVariablesPanel = signal(false);
   selectedNodeForEdit = signal<TestNode | null>(null);
   nodeToDelete = signal<TestNode | null>(null);
+  groupToDelete = signal<TestNode | null>(null);
   recordingNode = signal<TestNode | null>(null);
   currentRecordingId = signal<string | null>(null);
   runningCount = signal(0);
+  isDark = signal(false);
   pollingInterval: any;
 
   isRunningAny = computed(() => this.runningCount() > 0);
@@ -86,6 +90,32 @@ export class Dashboard implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.refreshTests();
+    this.initTheme();
+  }
+
+  private initTheme() {
+    const savedTheme = localStorage.getItem('test-runner-theme');
+    if (savedTheme) {
+      this.isDark.set(savedTheme === 'dark');
+    } else {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      this.isDark.set(prefersDark);
+    }
+    this.applyTheme();
+  }
+
+  toggleTheme() {
+    this.isDark.update(d => !d);
+    localStorage.setItem('test-runner-theme', this.isDark() ? 'dark' : 'light');
+    this.applyTheme();
+  }
+
+  private applyTheme() {
+    if (this.isDark()) {
+      document.body.classList.add('dark-theme');
+    } else {
+      document.body.classList.remove('dark-theme');
+    }
   }
 
   ngOnDestroy() {
@@ -107,30 +137,28 @@ export class Dashboard implements OnInit, OnDestroy {
     console.log('Test selected:', test);
   }
 
-  onRunTest(test: TestNode) {
-    console.log('Running test:', test.path);
+  async onRunTest(test: TestNode) {
+    await this.runTestCore(test);
+  }
+
+  private async runTestCore(test: TestNode) {
+    test.isQueued = false;
     test.isRunning = true;
     this.runningCount.update(c => c + 1);
     
-    this.api.runTest(test.path, this.isHeadless()).subscribe({
-      next: (result) => {
-        console.log('Run result:', result);
-        test.isRunning = false;
-        test.status = result.passed ? 'passed' : 'failed';
-        test.logs = result.output;
-        test.lastRun = new Date().toISOString();
-        
-        this.runningCount.update(c => c - 1);
-      },
-      error: (err) => {
-        console.error('Run failed:', err);
-        test.isRunning = false;
-        test.status = 'failed';
-        test.logs = 'Fatal error: ' + err.message;
-        
-        this.runningCount.update(c => c - 1);
-      }
-    });
+    try {
+      const result = await lastValueFrom(this.api.runTest(test.path, this.isHeadless()));
+      test.isRunning = false;
+      test.status = result.passed ? 'passed' : 'failed';
+      test.logs = result.output;
+      test.lastRun = new Date().toISOString();
+    } catch (err: any) {
+      test.isRunning = false;
+      test.status = 'failed';
+      test.logs = 'Fatal error: ' + err.message;
+    } finally {
+      this.runningCount.update(c => c - 1);
+    }
   }
 
   onFilter(event: Event) {
@@ -162,21 +190,42 @@ export class Dashboard implements OnInit, OnDestroy {
     this.selectedGroups.set([]);
   }
 
-  onRunGroup(groupNode: TestNode) {
-    const runNodes = (node: TestNode) => {
-      if (node.type === 'file') {
-        this.onRunTest(node);
-      } else if (node.children) {
-        node.children.forEach(child => runNodes(child));
-      }
+  async onRunGroup(groupNode: TestNode) {
+    const files: TestNode[] = [];
+    const collect = (node: TestNode) => {
+      if (node.type === 'file') files.push(node);
+      else if (node.children) node.children.forEach(c => collect(c));
     };
-    runNodes(groupNode);
+    collect(groupNode);
+    
+    if (this.isHeadless()) {
+      files.forEach(file => this.runTestCore(file));
+    } else {
+      files.forEach(f => f.isQueued = true);
+      for (const file of files) {
+        await this.runTestCore(file);
+      }
+    }
   }
 
-  onRunAll() {
-    this.tests().forEach(node => {
-      this.onRunGroup(node);
-    });
+  async onRunAll() {
+    const files: TestNode[] = [];
+    const collect = (nodes: TestNode[]) => {
+      nodes.forEach(n => {
+        if (n.type === 'file') files.push(n);
+        else if (n.children) collect(n.children);
+      });
+    };
+    collect(this.tests());
+    
+    if (this.isHeadless()) {
+      files.forEach(file => this.runTestCore(file));
+    } else {
+      files.forEach(f => f.isQueued = true);
+      for (const file of files) {
+        await this.runTestCore(file);
+      }
+    }
   }
 
   onDeleteTest(node: TestNode) {
@@ -270,6 +319,30 @@ export class Dashboard implements OnInit, OnDestroy {
   onCloseCodeEditor() {
     this.showCodeEditor.set(false);
     this.selectedNodeForEdit.set(null);
+  }
+
+  onDeleteGroup(node: TestNode) {
+    this.groupToDelete.set(node);
+    this.showDeleteGroupDialog.set(true);
+  }
+
+  onConfirmDeleteGroup() {
+    const node = this.groupToDelete();
+    if (!node) return;
+
+    this.api.deleteGroup(node.path).subscribe({
+      next: () => {
+        this.showDeleteGroupDialog.set(false);
+        this.groupToDelete.set(null);
+        this.refreshTests();
+      },
+      error: (err) => {
+        console.error('Delete group failed:', err);
+        alert('Falha ao excluir grupo: ' + (err.error?.error || err.message));
+        this.showDeleteGroupDialog.set(false);
+        this.groupToDelete.set(null);
+      }
+    });
   }
 
   @HostListener('document:click')

@@ -1,38 +1,48 @@
-<div class="empty-state" *ngIf="!test()">
-  <p>Select a test to view details</p>
-</div>
-
-<div class="details-container" *ngIf="test()">
-  <header>
-    <div class="title-group">
-      <h1>{{ test()!.name }}</h1>
-      <span class="path">{{ test()!.path }}</span>
-    </div>
-    <div class="actions">
-      <button class="run-btn" [disabled]="isRunning()" (click)="runTest()">
-        {{ isRunning() ? 'Running...' : 'Run Test' }}
-      </button>
-    </div>
-  </header>
-
-  <div class="status-card" *ngIf="result() || lastRunTime()">
-    <div class="status-row">
-      <span class="status-badge" [class.passed]="result()?.passed" [class.failed]="result() && !result()!.passed">
-        {{ result() ? (result()!.passed ? 'PASSED' : 'FAILED') : 'NOT RUN' }}
-      </span>
-      <span class="time" *ngIf="lastRunTime()">
-        Last run: {{ lastRunTime() | date:'medium' }}
-      </span>
-    </div>
+@if (!test()) {
+  <div class="empty-state">
+    <p>Select a test to view details</p>
   </div>
+} @else {
+  <div class="details-container">
+    <header>
+      <div class="title-group">
+        <h1>{{ test()!.name }}</h1>
+        <span class="path">{{ test()!.path }}</span>
+      </div>
+      <div class="actions">
+        <button class="run-btn" [disabled]="isRunning()" (click)="runTest()">
+          {{ isRunning() ? 'Running...' : 'Run Test' }}
+        </button>
+      </div>
+    </header>
 
-  <div class="logs-section" *ngIf="result()">
-    <div class="logs-header" (click)="toggleLogs()">
-      <h3>Console Output</h3>
-      <span class="arrow" [class.rotated]="logsExpanded()">▼</span>
-    </div>
-    <div class="logs-content" *ngIf="logsExpanded()">
-      <pre>{{ result()?.output }}</pre>
-    </div>
+    @if (result() || lastRunTime()) {
+      <div class="status-card">
+        <div class="status-row">
+          <span class="status-badge" [class.passed]="result()?.passed" [class.failed]="result() && !result()!.passed">
+            {{ result() ? (result()!.passed ? 'PASSED' : 'FAILED') : 'NOT RUN' }}
+          </span>
+          @if (lastRunTime()) {
+            <span class="time">
+              Last run: {{ lastRunTime() | date:'medium' }}
+            </span>
+          }
+        </div>
+      </div>
+    }
+
+    @if (result()) {
+      <div class="logs-section">
+        <div class="logs-header" (click)="toggleLogs()">
+          <h3>Console Output</h3>
+          <span class="arrow" [class.rotated]="logsExpanded()">▼</span>
+        </div>
+        @if (logsExpanded()) {
+          <div class="logs-content">
+            <pre>{{ result()?.output }}</pre>
+          </div>
+        }
+      </div>
+    }
   </div>
-</div>
+}

@@ -12,6 +12,8 @@
           <span class="icon">
             @if (node.isRunning) {
               <span class="spinner">⏳</span>
+            } @else if (node.isQueued) {
+              <span class="queued-icon" title="Aguardando na fila...">💤</span>
             } @else {
               <span>{{ getStatusIcon(node.status) }}</span>
             }
@@ -21,6 +23,7 @@
         <span class="name">{{ node.name }}</span>
         
         @if (node.type === 'directory') {
+          <button class="run-btn group-run delete-group-btn" (click)="onDeleteGroup(node, $event)" [disabled]="isAnyRunning(node)" title="Excluir Grupo">🗑️</button>
           <button class="run-btn group-run" (click)="onRunGroup(node, $event)" [disabled]="isAnyRunning(node)" title="Executar Tudo no Grupo">▶ Executar Tudo</button>
         }
 
@@ -43,6 +46,7 @@
             (runRequest)="onChildRun($event)"
             (runGroupRequest)="onChildRunGroup($event)"
             (deleteRequest)="onChildDelete($event)"
+            (deleteGroupRequest)="onChildDeleteGroup($event)"
             (recordRequest)="onChildRecord($event)"
             (editCodeRequest)="onChildEditCode($event)">
           </app-test-list>
